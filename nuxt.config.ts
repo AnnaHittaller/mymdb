@@ -74,6 +74,7 @@ export default defineNuxtConfig({
         { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' },
       ],
       meta: [
+        { name: 'color-scheme', content: 'dark' },
         { name: 'theme-color', content: '#101010' },
         { name: 'apple-mobile-web-app-capable', content: 'yes' },
         { name: 'apple-mobile-web-app-status-bar-style', content: 'black-translucent' },
@@ -163,6 +164,8 @@ export default defineNuxtConfig({
 
   colorMode: {
     preference: 'dark',
+    fallback: 'dark',
+    classSuffix: '',
   },
 
   icon: {

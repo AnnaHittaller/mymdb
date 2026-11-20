@@ -37,7 +37,7 @@ const { data: upcomingItems, pending: upcomingPending } = useUpcomingCatalog(upc
         <div class="pb-8">
             <Heading class="pt-4">{{ $t('home.recommendations') }}</Heading>
             <div
-                class="flex flex-col gap-3 md:grid md:grid-cols-2 md:gap-4 trending:grid-cols-3">
+                class="flex flex-col gap-3 md:grid md:grid-cols-2 md:gap-4 trending:grid-cols-3 4xl:items-start">
                 <TrendingCollectionCard
                     class="md:col-start-1 md:row-start-2 trending:row-start-1"
                     :title="$t('home.trendingMovies')"

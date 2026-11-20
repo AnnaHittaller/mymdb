@@ -123,6 +123,12 @@ const bookmarkClass = computed(() =>
 		: "text-fg-subtle hover:text-primary",
 );
 
+const favoritesClass = computed(() =>
+	inFavorites.value
+		? "text-primary hover:text-primary/75"
+		: "text-fg-subtle hover:text-primary",
+);
+
 async function toggleFavorites() {
 	try {
 		await setFavorites(moviePayload.value, !inFavorites.value);
@@ -173,40 +179,51 @@ async function onShare() {
 			v-if="user || !editing"
 			class="flex h-6 max-h-6 min-h-6 w-full shrink-0 flex-nowrap items-center gap-3 transition-colors duration-200">
 			<template v-if="user && !editing">
-				<button
-					type="button"
-					class="flex h-6 cursor-pointer items-center leading-none transition-colors duration-200"
-					:class="bookmarkClass"
-					:aria-label="$t('detail.saveToList')"
-					@click="pickerOpen = true">
-					<IconAddToList class="size-6" />
-				</button>
-				<button
-					type="button"
-					class="flex h-6 cursor-pointer items-center leading-none transition-colors duration-200 hover:text-primary"
-					:aria-label="inFavorites ? $t('detail.removeFavorites') : $t('detail.addFavorites')"
-					@click="toggleFavorites">
-					<UIcon
-						:name="inFavorites ? 'i-heroicons-heart-solid' : 'i-heroicons-heart'"
-						:class="inFavorites ? 'size-6 text-primary' : 'size-6 text-fg-subtle hover:text-primary'" />
-				</button>
+				<MovieCardIconTooltip :text="$t('detail.saveToList')">
+					<button
+						type="button"
+						class="flex h-6 cursor-pointer items-center leading-none transition-colors duration-200"
+						:class="bookmarkClass"
+						:aria-label="$t('detail.saveToList')"
+						@click="pickerOpen = true">
+						<IconAddToList class="size-6" />
+					</button>
+				</MovieCardIconTooltip>
+				<MovieCardIconTooltip
+					:text="inFavorites ? $t('detail.removeFavorites') : $t('detail.addFavorites')">
+					<button
+						type="button"
+						class="flex h-6 cursor-pointer items-center leading-none transition-colors duration-200"
+						:class="favoritesClass"
+						:aria-label="inFavorites ? $t('detail.removeFavorites') : $t('detail.addFavorites')"
+						@click="toggleFavorites">
+						<UIcon
+							:name="inFavorites ? 'i-heroicons-heart-solid' : 'i-heroicons-heart'"
+							class="size-6" />
+					</button>
+				</MovieCardIconTooltip>
 			</template>
-			<button
-				v-if="!editing"
-				type="button"
-				class="ml-auto flex h-6 cursor-pointer items-center leading-none text-fg-subtle transition-colors duration-200 hover:text-primary"
-				:aria-label="$t('common.share')"
-				@click="onShare">
-				<UIcon name="i-heroicons-share" class="size-6" />
-			</button>
-			<button
+			<MovieCardIconTooltip v-if="!editing" wrapper-class="ml-auto" :text="$t('common.share')">
+				<button
+					type="button"
+					class="ml-auto flex h-6 cursor-pointer items-center leading-none text-fg-subtle transition-colors duration-200 hover:text-primary"
+					:aria-label="$t('common.share')"
+					@click="onShare">
+					<UIcon name="i-heroicons-share" class="size-6" />
+				</button>
+			</MovieCardIconTooltip>
+			<MovieCardIconTooltip
 				v-if="editing && listId"
-				type="button"
-				class="ml-auto flex h-6 cursor-pointer items-center leading-none text-fg-subtle transition-colors duration-200 hover:text-primary"
-				:aria-label="$t('detail.removeFromList')"
-				@click="emit('remove-from-list')">
-				<UIcon name="i-heroicons-x-circle" class="size-6" />
-			</button>
+				wrapper-class="ml-auto"
+				:text="$t('detail.removeFromList')">
+				<button
+					type="button"
+					class="flex h-6 cursor-pointer items-center leading-none text-fg-subtle transition-colors duration-200 hover:text-primary"
+					:aria-label="$t('detail.removeFromList')"
+					@click="emit('remove-from-list')">
+					<UIcon name="i-heroicons-x-circle" class="size-6" />
+				</button>
+			</MovieCardIconTooltip>
 		</div>
 		<ListPickerOverlay v-model:open="pickerOpen" :movie-payload="moviePayload" />
 	</article>

@@ -40,6 +40,8 @@
 	--breakpoint-3xl: 1800px;
 	/* Home trending: three cards across (between md and 3xl). */
 	--breakpoint-trending: 75rem;
+	/* Very wide: cap recommendation card stretch + coming-soon layout. */
+	--breakpoint-4xl: 2400px;
 
 	/* Shell semantics */
 	--color-surface-page: #101010;
@@ -370,6 +372,8 @@
 		font-family: "Roboto Condensed Variable", system-ui, sans-serif;
 		font-size: 14px;
 		scrollbar-gutter: auto;
+		/* Same palette on all devices; prevents OS “smart invert” / light form styling. */
+		color-scheme: dark;
 	}
 
 	html.scrollbar-gutter-stable {

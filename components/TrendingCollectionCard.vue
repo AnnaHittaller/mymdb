@@ -121,7 +121,7 @@ const cardAriaLabel = computed(() => {
 });
 
 const cardShellClass = computed(() => [
-	"group flex h-full min-h-0 w-full flex-col gap-3 rounded-[12px] border border-border-default bg-surface-elevated p-3 transition-colors hover:border-primary @min-[400px]:gap-4 @min-[400px]:p-4",
+	"group flex h-full min-h-0 w-full flex-col gap-3 rounded-[12px] border border-border-default bg-surface-elevated p-3 transition-colors hover:border-primary @min-[400px]:gap-4 @min-[400px]:p-4 4xl:h-auto 4xl:self-start",
 	props.variant === "upcoming" ? "shadow-coming-soon-glow" : "shadow-surface-overlay",
 ]);
 
@@ -137,7 +137,8 @@ const rankFlagRowClass =
 const rankFlagOnPosterClass =
 	"absolute left-0 top-0 z-10 flex items-center justify-center rounded-br-[6px] bg-primary px-2.5 py-1 text-base font-bold leading-none text-inverted tabular-nums";
 
-const upcomingPosterCellClass = "flex min-h-0 min-w-0 flex-1 flex-col gap-1.5";
+const upcomingPosterCellClass
+	= "flex h-full min-h-0 min-w-0 flex-1 flex-col gap-1.5";
 
 /** Viewport bands (tablet full-width row): ≥1100 → 5, 950–1099 → 4, &lt;950 → 3 */
 const upcomingBannerPosterGridClass
@@ -230,7 +231,8 @@ function upcomingBannerPosterCellClass(index: number) {
 						v-for="({ item }, index) in topFiveRanked"
 						:key="`${item.mediaType}-${item.id}-banner`"
 						:class="[upcomingPosterCellClass, upcomingBannerPosterCellClass(index)]">
-						<div class="relative overflow-hidden rounded-[6px] bg-surface-poster">
+						<div
+							class="relative w-full overflow-hidden rounded-[6px] bg-surface-poster 4xl:mx-auto 4xl:max-w-[11rem]">
 							<img
 								:src="`${POSTER_IMAGE_URL}${item.poster}`"
 								:alt="''"
@@ -318,7 +320,7 @@ function upcomingBannerPosterCellClass(index: number) {
 				<!-- Wide: three equal mini-cards (movie-card style) -->
 				<div
 					v-if="!isEmpty && topThreeRanked.length > 0"
-					class="hidden min-h-0 flex-1 grid-cols-3 gap-2 @min-[400px]:grid"
+					class="hidden min-h-0 flex-1 grid-cols-3 items-stretch gap-2 @min-[400px]:grid"
 					:class="{ '@min-[700px]:hidden': variant === 'upcoming' }">
 					<div
 						v-for="{ item, rank } in topThreeRanked"
@@ -327,7 +329,7 @@ function upcomingBannerPosterCellClass(index: number) {
 							? upcomingPosterCellClass
 							: 'flex min-w-0 flex-col gap-1.5'">
 						<div
-							class="relative overflow-hidden rounded-[6px] bg-surface-poster"
+							class="relative w-full overflow-hidden rounded-[6px] bg-surface-poster 4xl:mx-auto 4xl:max-w-[11rem]"
 							:class="showRankBadges && rank === 1 ? 'ring-1 ring-primary/50' : ''">
 							<span v-if="showRankBadges" :class="rankFlagOnPosterClass" aria-hidden="true">#{{ rank }}</span>
 							<img

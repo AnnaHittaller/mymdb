@@ -186,12 +186,18 @@ function onClearFilters() {
 	<div class="min-w-0 max-w-full">
 		<div class="flex flex-col gap-1 max-md:gap-0">
 			<StackBackButton />
-			<div class="mb-4 flex flex-wrap items-center justify-between gap-3">
-			<div class="flex min-w-0 flex-1 flex-wrap items-center gap-3">
-				<Heading v-if="!editing || !list.renamable" class="min-w-0">
+			<div
+				class="mb-4 flex items-start justify-between gap-3 md:flex-wrap md:items-center">
+			<div class="flex min-w-0 flex-1 flex-col gap-1 md:flex-row md:flex-wrap md:items-center md:gap-3">
+				<Heading v-if="!editing || !list.renamable" class="min-w-0 max-md:!pb-0">
 					<span>{{ displayTitle }}</span>
-					<span class="ml-2 text-xl font-normal text-fg-muted">[{{ countLabel }}]</span>
+					<span class="ml-2 text-xl font-normal text-fg-muted max-md:hidden">[{{ countLabel }}]</span>
 				</Heading>
+				<p
+					v-if="!editing || !list.renamable"
+					class="pl-4 text-xl font-normal text-fg-muted md:hidden">
+					[{{ countLabel }}]
+				</p>
 				<UInput
 					v-else
 					v-model="draftName"

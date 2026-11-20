@@ -27,7 +27,7 @@ const {
 				role="region"
 				:aria-label="t('detail.collectionScroll', { name: collection.name })"
 				tabindex="0"
-				class="flex gap-3 overflow-x-auto overflow-y-visible overscroll-x-contain py-2 scrollbar-none select-none touch-pan-x"
+				class="flex gap-3 overflow-x-auto overflow-y-visible overscroll-x-contain px-1 py-2 scrollbar-none select-none touch-pan-x"
 				:class="isGrabbing ? 'cursor-grabbing' : 'cursor-grab'">
 				<div
 					v-for="part in collection.parts"
