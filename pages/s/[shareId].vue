@@ -14,14 +14,17 @@ const { t } = useI18n();
 
 const shareId = computed(() => String(route.params.shareId ?? ""));
 
-const { data, error, pending } = await useFetch<PublicPublishedListSnapshot>(
-	() => `/api/share/lists/${shareId.value}`,
-	{
-		key: () => `shared-list-${shareId.value}`,
+const requestFetch = useRequestFetch();
+const { data, error, pending } = await useAsyncData(
+	() => `shared-list-${shareId.value}-${user.value?.uid ?? "guest"}`,
+	async () => {
+		if (!user.value) return null;
+		return await requestFetch<PublicPublishedListSnapshot>(`/api/share/lists/${shareId.value}`);
 	},
+	{ watch: [user, shareId] },
 );
 
-if (error.value) {
+if (user.value && error.value) {
 	const statusCode = error.value.statusCode ?? 500;
 	throw createError({
 		statusCode,
@@ -71,30 +74,53 @@ function sharedListDescriptionForSeo() {
 
 useSeoMeta({
 	title: () =>
-		snapshot.value?.sourceListName
+		user.value && snapshot.value?.sourceListName
 			? `${snapshot.value.sourceListName} · MyMDb`
-			: t("lists.sharedListTitleFallback"),
-	description: () => sharedListDescriptionForSeo(),
-	ogTitle: () => snapshot.value?.sourceListName ?? t("lists.sharedListOgFallback"),
-	ogDescription: () => sharedListDescriptionForSeo(),
+			: t("lists.sharedListGuestTitle"),
+	description: () =>
+		user.value && snapshot.value
+			? sharedListDescriptionForSeo()
+			: t("lists.sharedListGuestDescription"),
+	ogTitle: () =>
+		user.value && snapshot.value?.sourceListName
+			? snapshot.value.sourceListName
+			: t("lists.sharedListGuestTitle"),
+	ogDescription: () =>
+		user.value && snapshot.value
+			? sharedListDescriptionForSeo()
+			: t("lists.sharedListGuestDescription"),
 	ogImage: () =>
-		snapshot.value
+		user.value && snapshot.value
 			? sharedListOgImage(snapshot.value.items, requestUrl.origin)
-			: undefined,
+			: `${requestUrl.origin}/og-mymdb.svg`,
 	ogUrl: () => `${requestUrl.origin}/s/${shareId.value}`,
 	ogType: "website",
 	twitterCard: "summary_large_image",
-	twitterTitle: () => snapshot.value?.sourceListName ?? t("lists.sharedListOgFallback"),
-	twitterDescription: () => sharedListDescriptionForSeo(),
+	twitterTitle: () =>
+		user.value && snapshot.value?.sourceListName
+			? snapshot.value.sourceListName
+			: t("lists.sharedListGuestTitle"),
+	twitterDescription: () =>
+		user.value && snapshot.value
+			? sharedListDescriptionForSeo()
+			: t("lists.sharedListGuestDescription"),
 	twitterImage: () =>
-		snapshot.value
+		user.value && snapshot.value
 			? sharedListOgImage(snapshot.value.items, requestUrl.origin)
-			: undefined,
+			: `${requestUrl.origin}/og-mymdb.svg`,
 });
 </script>
 
 <template>
-	<div v-if="pending && !snapshot" class="min-w-0 max-w-full space-y-6">
+	<div v-if="!user" class="min-w-0 max-w-full space-y-6">
+		<Heading>{{ $t('lists.sharedListGuestTitle') }}</Heading>
+		<p class="max-w-xl text-lg text-fg-muted">{{ $t('lists.sharedListGuestDescription') }}</p>
+		<div class="flex flex-wrap items-center gap-3">
+			<UButton size="lg" :label="$t('auth.register')" :to="registerTo" />
+			<UButton variant="outline" size="lg" :label="$t('auth.signIn')" :to="loginTo" />
+		</div>
+	</div>
+	<div v-else-if="pending && !snapshot" class="min-w-0 max-w-full space-y-6">
 		<USkeleton class="h-8 w-48" />
 		<USkeleton class="h-5 w-72 max-w-full" />
 		<div class="movie-grid">
@@ -119,15 +145,6 @@ useSeoMeta({
 				{{ $t('lists.importSignedInHint') }}
 			</p>
 			<UButton size="lg" :label="$t('lists.saveToMyLists')" @click="importOpen = true" />
-		</div>
-		<div
-			v-else-if="!user"
-			class="mb-8 flex flex-wrap items-center gap-3 rounded-[8px] border border-border-default bg-surface-inset p-4">
-			<p class="min-w-0 flex-1 text-base text-fg-default">
-				{{ $t('lists.importGuestHint') }}
-			</p>
-			<UButton size="lg" :label="$t('auth.register')" :to="registerTo" />
-			<UButton variant="outline" size="lg" :label="$t('auth.signIn')" :to="loginTo" />
 		</div>
 
 		<SharedListImportPicker v-if="user" v-model:open="importOpen" :snapshot="snapshot" />

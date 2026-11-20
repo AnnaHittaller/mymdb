@@ -19,7 +19,10 @@ export default defineCachedEventHandler(async (event) => {
 	}
 	try {
 		const query = getQuery(event)
-		const page = Number(query.page) || 1
+		const page = catalogPageOrNull(query.page)
+		if (page == null) {
+			throw createError({ statusCode: 400, message: "Page is out of range." })
+		}
 		const language = event.context.tmdbLanguage ?? resolveTmdbLanguage(event)
 		const config = useRuntimeConfig()
 		const headers = {

@@ -79,7 +79,11 @@ definePageMeta({
 
 const auth = useFirebaseAuth()
 const route = useRoute()
-const destination = computed(() => pathFromRedirect(route.query.redirect))
+const stashedReturn = ref("")
+onMounted(() => {
+    stashedReturn.value = peekReturnPath()
+})
+const destination = computed(() => pathFromRedirect(route.query.redirect, "") || stashedReturn.value || "/")
 const {
     open: localePromptOpen,
     loading: localePromptLoading,
@@ -91,7 +95,9 @@ const {
 
 async function finishSignIn(user: import('firebase/auth').User, email: string) {
     clearFormToasts()
-    await finishAuthAndOfferLocale(user, email, destination.value)
+    const nextPath = destination.value
+    clearReturnPath()
+    await finishAuthAndOfferLocale(user, email, nextPath)
 }
 
 const {

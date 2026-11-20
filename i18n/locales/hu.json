@@ -192,7 +192,7 @@
     "anyGenresPlaceholder": "Bármilyen műfaj",
     "createNewList": "Új lista létrehozása",
     "listNamePlaceholder": "Lista neve",
-    "shareConfirmIntro": "Oszd meg a(z) {name} listát mostani állapotában — a link birtokában bárki megtekintheti.",
+    "shareConfirmIntro": "Oszd meg a(z) {name} listát a mostani állapotában. A link birtokában bejelentkezés után bárki megnyithatja.",
     "shareConfirmFootnote": "A lista későbbi szerkesztése nem változtatja meg a már elküldött linkeket.",
     "creatingLink": "Link létrehozása…",
     "linkReady": "A linked kész:",
@@ -227,7 +227,9 @@
     "sharedListMetaDescription": "{listName} — {countLabel}, megosztotta: {owner} a MyMDb-n.",
     "sharedListTitleFallback": "Megosztott lista · MyMDb",
     "sharedListDescriptionFallback": "A MyMDb-n megosztott lista.",
-    "sharedListOgFallback": "Megosztott lista"
+    "sharedListOgFallback": "Megosztott lista",
+    "sharedListGuestTitle": "Egy listát osztottak meg veled",
+    "sharedListGuestDescription": "Jelentkezz be a MyMDb-be a megnyitáshoz."
   },
   "profile": {
     "title": "Profil",
@@ -397,7 +399,7 @@
     "privacyProcessors": "A Firebase (Google) tárolja a fiókokat és listákat, az adatokat az Egyesült Államokban is feldolgozhatja. A TMDB katalógusadatot és képeket szolgáltat. A YouTube vagy Vimeo csak akkor kap kapcsolatot, ha engedélyezed az előzeteseket.",
     "privacyRights": "Kérhetsz másolatot a fiókadatokról, javítást vagy törlést. Bejelentkezett felhasználók törölhetik a fiókot és a mentett címeket itt:",
     "privacyRightsEnd": ". Panaszt tehetsz az EU-s adatvédelmi hatóságnál is.",
-    "privacyShare": "Lista megosztásakor az app nyilvános másolatot tárol: lista neve, rajta lévő címek (pl. poszter metaadattal) és a megosztáskor látható felhasználónév. A link birtokában bárki megnyithatja bejelentkezés nélkül. A másolat nem frissül lista szerkesztéskor; új megosztás új linket hoz. Nincs vezérlőpult a létrehozott linkekhez.",
+    "privacyShare": "Lista megosztásakor az app másolatot tárol: lista neve, rajta lévő címek (pl. poszter metaadattal) és a megosztáskor látható felhasználónév. A link birtokában bejelentkezés után bárki megnyithatja. A link előnézete nem tartalmazza a lista nevét, a címeket vagy a felhasználónevet. A másolat nem frissül lista szerkesztéskor; új megosztás új linket hoz. Nincs vezérlőpult a létrehozott linkekhez.",
     "privacyMinAge": "A MyMDb nem 16 év alattiaknak szól.",
     "cookiesTitle": "Sütik és beágyazott videó",
     "tableName": "Név",

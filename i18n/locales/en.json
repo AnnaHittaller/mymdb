@@ -192,7 +192,7 @@
     "anyGenresPlaceholder": "Any genres",
     "createNewList": "Create new list",
     "listNamePlaceholder": "List name",
-    "shareConfirmIntro": "Share {name} as it is now — anyone with the link can view it.",
+    "shareConfirmIntro": "Share {name} as it is now. Anyone with the link can open it after they sign in.",
     "shareConfirmFootnote": "Editing the list later will not change links you already sent.",
     "creatingLink": "Creating your link…",
     "linkReady": "Your link is ready:",
@@ -227,7 +227,9 @@
     "sharedListMetaDescription": "{listName} — {countLabel} shared by {owner} on MyMDb.",
     "sharedListTitleFallback": "Shared list · MyMDb",
     "sharedListDescriptionFallback": "A list shared on MyMDb.",
-    "sharedListOgFallback": "Shared list"
+    "sharedListOgFallback": "Shared list",
+    "sharedListGuestTitle": "A list was shared with you",
+    "sharedListGuestDescription": "Sign in to MyMDb to open it."
   },
   "profile": {
     "title": "Profile",
@@ -397,7 +399,7 @@
     "privacyProcessors": "Firebase (Google) stores accounts and lists and may process that data in the United States. TMDB supplies catalog data and images. YouTube or Vimeo receive a connection only after you allow a trailer.",
     "privacyRights": "You can ask for a copy of your account data, a correction, or deletion. Signed-in users can delete the account and saved titles on",
     "privacyRightsEnd": ". You can also complain to your EU data-protection authority.",
-    "privacyShare": "When you use Share on a list, the app stores a public copy of that list's name, the titles on it (with display metadata such as poster images), and the username shown at share time. Anyone with the link can open that snapshot without signing in. The copy is not updated when you edit the list; sharing again creates a new link. The app does not keep a dashboard of links you created.",
+    "privacyShare": "When you use Share on a list, the app stores a copy of that list's name, the titles on it (with display metadata such as poster images), and the username shown at share time. Anyone with the link can open that snapshot after they sign in. The link preview does not include the list name, titles, or username. The copy is not updated when you edit the list; sharing again creates a new link. The app does not keep a dashboard of links you created.",
     "privacyMinAge": "MyMDb is not directed at anyone under 16.",
     "cookiesTitle": "Cookies and embedded video",
     "tableName": "Name",

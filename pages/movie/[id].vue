@@ -9,6 +9,7 @@ import { payloadDuringHydration } from "~/utils/trendingCache";
 
 definePageMeta({
     layout: "default",
+    middleware: "auth",
 })
 
 const { t, locale } = useI18n()

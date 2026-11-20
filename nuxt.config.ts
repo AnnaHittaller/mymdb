@@ -248,6 +248,7 @@ export default defineNuxtConfig({
         '/**': {
           headers: {
             'Content-Security-Policy': productionTrailerCsp,
+            'X-Robots-Tag': 'noindex, nofollow',
           },
         },
       }
