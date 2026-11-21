@@ -108,6 +108,11 @@
     "writeTitle": "Offline vagy",
     "writeDescription": "A módosításokhoz internet kell."
   },
+  "pwa": {
+    "installModalTitle": "MyMDb telepítése",
+    "installModalBody": "Add hozzá a MyMDb-t a kezdőképernyőhöz a gyors eléréshez.",
+    "installModalProfileHint": "Bármikor telepítheted a profiloldalról is."
+  },
   "browse": {
     "title": "Böngészés",
     "searchPlaceholder": "Keresés cím szerint",

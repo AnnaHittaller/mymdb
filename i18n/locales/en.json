@@ -108,6 +108,11 @@
     "writeTitle": "You're offline",
     "writeDescription": "Changes need a connection."
   },
+  "pwa": {
+    "installModalTitle": "Install MyMDb",
+    "installModalBody": "Add MyMDb to your home screen for quick access.",
+    "installModalProfileHint": "You can also install anytime from your profile page."
+  },
   "browse": {
     "title": "Browse",
     "searchPlaceholder": "Search by title",

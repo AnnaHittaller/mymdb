@@ -39,6 +39,7 @@ useHead({
         <NuxtPwaManifest />
         <AppComputedStyle />
        <!-- <NuxtLoadingIndicator color="var(--color-accent)" /> -->
+        <PwaInstallPromptModal />
         <NuxtLayout>
             <NuxtPage />
         </NuxtLayout>

@@ -108,6 +108,11 @@
     "writeTitle": "Du bist offline",
     "writeDescription": "Änderungen benötigen eine Verbindung."
   },
+  "pwa": {
+    "installModalTitle": "MyMDb installieren",
+    "installModalBody": "Füge MyMDb dem Startbildschirm hinzu für schnellen Zugriff.",
+    "installModalProfileHint": "Du kannst die App auch jederzeit auf deiner Profilseite installieren."
+  },
   "browse": {
     "title": "Entdecken",
     "searchPlaceholder": "Nach Titel suchen",

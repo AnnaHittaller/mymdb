@@ -140,7 +140,7 @@ export default defineNuxtConfig({
     },
     client: {
       registerPlugin: true,
-      installPrompt: true,
+      installPrompt: 'mymdb_pwa_install_dismissed',
     },
     devOptions: {
       enabled: true,
