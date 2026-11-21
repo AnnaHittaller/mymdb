@@ -1,3 +1,4 @@
+import { dtdItemTypeForMedia } from "~/constants/dtd"
 import type { MediaType } from "~/types/catalog"
 import type { DtdItemSearchResult } from "~/types/dtd"
 import { fetchTmdbMovie } from "./tmdbMovie"
@@ -5,10 +6,6 @@ import { fetchTmdbTv } from "./tmdbTv"
 import { fetchDtdItemDetail, resolveDtdItemIdByTmdb, searchDtdItemsByQuery } from "./dtdClient"
 import type { DtdTopicItemStat } from "~/types/dtd"
 import { mergeTopicItemStats } from "~/domain/content-warnings/mergeTopicItemStats"
-
-function itemTypeForMedia(media: MediaType): string {
-	return media === "tv" ? "TV" : "Movie"
-}
 
 function yearFromDate(value: string | null | undefined): number | null {
 	if (!value || value.length < 4) return null
@@ -44,7 +41,7 @@ function filterCandidates(
 	tmdbId: string,
 	releaseYear: number | null,
 ): DtdItemSearchResult[] {
-	const wantType = itemTypeForMedia(media)
+	const wantType = dtdItemTypeForMedia(media)
 	const numericTmdb = Number(tmdbId)
 	return (results ?? []).filter((entry) => {
 		if (entry.itemTypeName !== wantType) return false

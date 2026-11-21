@@ -1,4 +1,4 @@
-import { DTD_CACHE_MAX_AGE_SECONDS } from "~/constants/dtd"
+import { DTD_CACHE_MAX_AGE_SECONDS, dtdItemTypeForMedia } from "~/constants/dtd"
 import type {
 	DtdItemDetail,
 	DtdItemSearchResult,
@@ -40,10 +40,6 @@ async function dtdFetch<T>(path: string): Promise<T> {
 	}
 }
 
-function itemTypeForMedia(media: MediaType): string {
-	return media === "tv" ? "TV" : "Movie"
-}
-
 export const fetchDtdTopicsCatalog = defineCachedFunction(
 	async () => {
 		const [topics, categories, superCategories] = await Promise.all([
@@ -70,7 +66,7 @@ export const resolveDtdItemIdByTmdb = defineCachedFunction(
 		const results = await dtdFetch<DtdItemSearchResult[]>(
 			`/items?tmdb=${encodeURIComponent(tmdbId)}`,
 		)
-		const wantType = itemTypeForMedia(media)
+		const wantType = dtdItemTypeForMedia(media)
 		const match = (results ?? []).find(
 			(entry) => entry.tmdbId === Number(tmdbId) && entry.itemTypeName === wantType,
 		)
