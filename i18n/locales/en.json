@@ -484,6 +484,7 @@
     "episodeCount": "{count} episodes",
     "runtimePerEpisode": "{runtime} / ep",
     "inWatchNext": "In Watch next",
+    "streamingOnYourServices": "On your streaming services",
     "tvStatus": {
       "ended": "Ended",
       "returningSeries": "Returning series",

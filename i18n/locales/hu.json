@@ -484,6 +484,7 @@
     "episodeCount": "{count} epizód",
     "runtimePerEpisode": "{runtime} / ep.",
     "inWatchNext": "A Következő listán",
+    "streamingOnYourServices": "A streaming szolgáltatásaidon",
     "tvStatus": {
       "ended": "Befejeződött",
       "returningSeries": "Futó sorozat",

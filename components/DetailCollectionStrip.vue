@@ -13,6 +13,7 @@ const {
 	canScrollLeft,
 	canScrollRight,
 	isGrabbing,
+	scrollByDirection: scrollCollectionStrip,
 } = useHorizontalScrollStrip();
 </script>
 
@@ -44,18 +45,26 @@ const {
 						:highlighted="String(part.id) === currentMovieId" />
 				</div>
 			</div>
-			<div
+			<button
 				v-if="canScrollLeft"
-				class="pointer-events-none absolute inset-y-0 start-0 z-10 flex w-10 items-center justify-start bg-gradient-to-r from-surface-page via-surface-page/80 to-transparent ps-0.5"
-				aria-hidden="true">
-				<UIcon name="i-heroicons-chevron-left-20-solid" class="size-5 text-fg-muted" />
-			</div>
-			<div
+				type="button"
+				class="group absolute inset-y-0 start-0 z-10 flex w-10 cursor-pointer items-center justify-start bg-gradient-to-r from-surface-page via-surface-page/80 to-transparent ps-0.5 transition-colors focus-visible:outline-3 focus-visible:outline-primary/25"
+				:aria-label="$t('common.previous')"
+				@click="scrollCollectionStrip('left')">
+				<UIcon
+					name="i-heroicons-chevron-left-20-solid"
+					class="size-5 text-fg-muted transition-colors group-hover:text-fg-default" />
+			</button>
+			<button
 				v-if="canScrollRight"
-				class="pointer-events-none absolute inset-y-0 end-0 z-10 flex w-10 items-center justify-end bg-gradient-to-l from-surface-page via-surface-page/80 to-transparent pe-0.5"
-				aria-hidden="true">
-				<UIcon name="i-heroicons-chevron-right-20-solid" class="size-5 text-fg-muted" />
-			</div>
+				type="button"
+				class="group absolute inset-y-0 end-0 z-10 flex w-10 cursor-pointer items-center justify-end bg-gradient-to-l from-surface-page via-surface-page/80 to-transparent pe-0.5 transition-colors focus-visible:outline-3 focus-visible:outline-primary/25"
+				:aria-label="$t('common.next')"
+				@click="scrollCollectionStrip('right')">
+				<UIcon
+					name="i-heroicons-chevron-right-20-solid"
+					class="size-5 text-fg-muted transition-colors group-hover:text-fg-default" />
+			</button>
 		</div>
 	</section>
 </template>

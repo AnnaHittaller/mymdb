@@ -83,6 +83,16 @@ export function useHorizontalScrollStrip() {
 		return true;
 	}
 
+	function scrollByDirection(direction: "left" | "right") {
+		const el = scrollEl.value;
+		if (!el) return;
+		const amount = Math.max(160, Math.round(el.clientWidth * 0.75));
+		el.scrollBy({
+			left: direction === "left" ? -amount : amount,
+			behavior: "smooth",
+		});
+	}
+
 	watch(
 		scrollEl,
 		(el, _, onCleanup) => {
@@ -115,5 +125,6 @@ export function useHorizontalScrollStrip() {
 		canScrollRight,
 		isGrabbing,
 		consumeDragClick,
+		scrollByDirection,
 	};
 }

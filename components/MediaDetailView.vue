@@ -122,7 +122,10 @@ async function onWatchTrailer() {
 
 			<div class="flex min-w-0 flex-col gap-10 md:gap-12">
 				<div class="flex flex-col gap-4">
-					<Heading>{{ title }}</Heading>
+					<div class="flex items-start justify-between gap-4">
+						<Heading class="min-w-0 flex-1">{{ title }}</Heading>
+						<DetailStreamingAvailability :media-id="mediaId" :media-type="mediaType" />
+					</div>
 					<p v-if="genreLine" class="text-xl font-bold text-fg-muted">
 						{{ genreLine }}
 					</p>

@@ -46,6 +46,7 @@ const {
 	canScrollRight: pillsCanScrollRight,
 	isGrabbing: pillsGrabbing,
 	consumeDragClick: consumePillDragClick,
+	scrollByDirection: scrollEpisodePills,
 } = useHorizontalScrollStrip();
 
 const isLoading = computed(() => loadingSeason.value !== null);
@@ -169,7 +170,10 @@ const seasonSelectUi = {
 <template>
 	<section
 		v-if="seasonItems.length > 0"
-		class="@container relative flex min-w-0 flex-col rounded-xl border border-border-default bg-surface-overlay/70 px-4 pb-6 pt-4 backdrop-blur-md [contain:layout]">
+		:class="[
+			'@container relative flex min-w-0 flex-col border-y border-primary pt-4 [contain:layout]',
+			episodesExpanded ? 'pb-10' : 'pb-6',
+		]">
 		<div
 			class="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
 			<Heading flush tier="section" class="mb-0 min-w-0 shrink-0">
@@ -220,43 +224,44 @@ const seasonSelectUi = {
 									type="button"
 									size="md"
 									class="shrink-0 rounded-full text-base"
-									:color="
-										selectedEpisodeNumber === episode.episode_number
-											? 'primary'
-											: 'neutral'
-									"
-									:variant="
-										selectedEpisodeNumber === episode.episode_number
-											? 'solid'
-											: 'subtle'
-									"
-									:aria-current="
-										selectedEpisodeNumber === episode.episode_number
-											? 'true'
-											: undefined
-									"
+									:color="selectedEpisodeNumber === episode.episode_number
+										? 'primary'
+										: 'neutral'
+										"
+									:variant="selectedEpisodeNumber === episode.episode_number
+										? 'solid'
+										: 'subtle'
+										"
+									:aria-current="selectedEpisodeNumber === episode.episode_number
+										? 'true'
+										: undefined
+										"
 									@click="selectEpisode(episode.episode_number)">
 									{{ episode.episode_number }}. {{ episode.name }}
 								</UButton>
 							</div>
-							<div
+							<button
 								v-if="pillsCanScrollLeft"
-								class="pointer-events-none absolute inset-y-0 start-0 z-10 flex items-center justify-start ps-1"
+								type="button"
+								class="group absolute inset-y-0 start-0 z-10 flex cursor-pointer items-center justify-start ps-1 transition-colors focus-visible:outline-3 focus-visible:outline-primary/25"
 								:class="pillScrollFadeLeftClass"
-								aria-hidden="true">
+								:aria-label="$t('common.previous')"
+								@click="scrollEpisodePills('left')">
 								<UIcon
 									name="i-heroicons-chevron-left-20-solid"
-									class="size-4 shrink-0 text-fg-muted" />
-							</div>
-							<div
+									class="size-4 shrink-0 text-fg-muted transition-colors group-hover:text-fg-default" />
+							</button>
+							<button
 								v-if="pillsCanScrollRight"
-								class="pointer-events-none absolute inset-y-0 end-0 z-10 flex items-center justify-end pe-1"
+								type="button"
+								class="group absolute inset-y-0 end-0 z-10 flex cursor-pointer items-center justify-end pe-1 transition-colors focus-visible:outline-3 focus-visible:outline-primary/25"
 								:class="pillScrollFadeRightClass"
-								aria-hidden="true">
+								:aria-label="$t('common.next')"
+								@click="scrollEpisodePills('right')">
 								<UIcon
 									name="i-heroicons-chevron-right-20-solid"
-									class="size-4 text-fg-muted" />
-							</div>
+									class="size-4 text-fg-muted transition-colors group-hover:text-fg-default" />
+							</button>
 						</div>
 
 						<div
@@ -305,21 +310,27 @@ const seasonSelectUi = {
 			</div>
 		</div>
 
-		<UButton
+		<div
 			v-if="selectedSeason != null"
-			type="button"
-			variant="iconbutton"
-			color="custom"
-			size="icon"
-			square
-			class="absolute bottom-0 left-1/2 z-20 -translate-x-1/2 translate-y-1/2 border border-border-default bg-surface-overlay shadow-sm"
-			:icon="
-				episodesExpanded
+			class="absolute bottom-0 left-1/2 z-20 -translate-x-1/2 translate-y-1/2">
+			<div
+				class="pointer-events-none absolute left-1/2 top-1/2 z-0 size-10 -translate-x-1/2 -translate-y-1/2 bg-surface-page"
+				aria-hidden="true" />
+			<UButton
+				type="button"
+				variant="iconbutton"
+				color="custom"
+				size="icon"
+				square
+				class="relative z-10 border border-primary bg-surface-inset text-primary shadow-none transition-colors hover:border-primary hover:bg-primary/10 hover:text-primary"
+				:ui="{ leadingIcon: 'text-primary' }"
+				:icon="episodesExpanded
 					? 'i-heroicons-chevron-up-20-solid'
 					: 'i-heroicons-chevron-down-20-solid'
-			"
-			:aria-expanded="episodesExpanded"
-			:aria-label="episodesExpanded ? $t('detail.collapseEpisodes') : $t('detail.expandEpisodes')"
-			@click="toggleEpisodesPanel" />
+					"
+				:aria-expanded="episodesExpanded"
+				:aria-label="episodesExpanded ? $t('detail.collapseEpisodes') : $t('detail.expandEpisodes')"
+				@click="toggleEpisodesPanel" />
+		</div>
 	</section>
 </template>
