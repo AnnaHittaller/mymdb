@@ -17,7 +17,8 @@ const toolbarIconClass = "size-10 shrink-0";
 				<UAvatar
 					:alt="user.displayName ?? $t('profile.title')"
 					:ui="{
-						root: `${toolbarIconClass} border border-border-default transition-colors group-hover:border-primary`,
+						root: `${toolbarIconClass} border border-primary bg-surface-inset transition-colors group-hover:bg-primary/10`,
+						fallback: 'font-semibold text-primary',
 					}"
 				/>
 			</NuxtLink>

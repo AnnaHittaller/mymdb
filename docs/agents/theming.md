@@ -19,7 +19,7 @@ The app runs in dark mode only (`colorMode.preference: 'dark'` in `nuxt.config.t
 | Discover filters (`USelect` / `USelectMenu` / `UInputMenu`) | Triggers + dropdowns: **[constants/discoverFilterUi.ts](../../constants/discoverFilterUi.ts)** → **`app.config.ts`** (`discover-filter-control`, `discoverMenuSlots`, …). Menus use Portal — keep theme global, not `UTheme`-only. |
 | Nav links | `nav-item` (square column, all breakpoints); mobile active = primary only; hover = accent tint |
 | Hero carousel arrows | `UButton` `variant="iconbutton"` `color="custom"` `size="icon"` (`app.config.ts`; default border `border-border-default`, hover `border-primary` + `text-primary`, translucent overlay bg) |
-| Mobile top bar | `AppSearchToolbar`: Logo + profile `UAvatar` (`size-10`, `border-border-default`) |
+| Mobile top bar | `AppSearchToolbar`: Logo + profile `UAvatar` (`size-10`, `border-primary`, `text-primary` fallback, `group-hover:bg-primary/10`) |
 | Sidebar profile (desktop) | `nav-item` + `i-heroicons-user-circle` above Legal (`max-sm:hidden`; toolbar owns mobile profile) |
 | Desktop top spacing | `AppSearchToolbar` padding only (`sm:pt-2` / `sm:pb-3`); row content `sm:hidden` |
 | Main content width | `min-w-0 max-w-full flex-grow` on `main` (fills the row beside the sidebar), mobile `max-sm:pb-14` |
