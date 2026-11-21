@@ -1,5 +1,5 @@
 import type { MediaType } from "./catalog";
-import type { SystemListId } from "./list";
+import type { LegacySystemListId, SystemListId } from "./list";
 
 export const PUBLISHED_LISTS_COLLECTION = "publishedLists";
 
@@ -24,7 +24,7 @@ export type PublishedListSnapshot = {
 	sourceListId: string;
 	sourceListName: string;
 	sourceListKind: "custom" | "system";
-	sourceSystemListId?: SystemListId;
+	sourceSystemListId?: SystemListId | LegacySystemListId;
 
 	items: PublishedListItem[];
 };

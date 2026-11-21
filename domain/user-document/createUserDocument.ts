@@ -4,12 +4,12 @@ import type { UserMovie } from "../../types/movie";
 import { catalogKey, defaultMediaType } from "../../utils/catalogKey";
 import { formatMovieRating } from "../../utils/formatMovieRating";
 import {
-	FAVORITES_LIST_ID,
 	ListCapError,
 	ListCountCapError,
 	MAX_CUSTOM_LISTS,
 	MAX_LIST_NAME_LENGTH,
 	MIN_LIST_NAME_LENGTH,
+	MY_MOVIES_LIST_ID,
 	WATCH_NEXT_LIST_ID,
 } from "./listConstants";
 import {
@@ -202,6 +202,44 @@ function removeMembership(movie: UserMovie, listId: string): UserMovie {
 	};
 }
 
+function setDedicatedListMembership(
+	document: UserDocumentData,
+	listId: string,
+	payload: ToggleMoviePayload,
+	add: boolean,
+): UserDocumentData {
+	const inList = document.movies.some(
+		(movie) =>
+			matchesEntry(movie, payload.id, payload.mediaType) && hasListMembership(movie, listId),
+	);
+	if (add === inList) {
+		return document;
+	}
+	if (!add) {
+		const id = payload.id;
+		const mediaType = payload.mediaType;
+		const nextMovies: UserMovie[] = [];
+		for (const movie of document.movies) {
+			if (!matchesEntry(movie, id, mediaType) || !hasListMembership(movie, listId)) {
+				nextMovies.push(movie);
+				continue;
+			}
+			const stripped = removeMembership(movie, listId);
+			if (stripped.memberships.length > 0) {
+				nextMovies.push(stripped);
+			}
+		}
+		return { ...document, movies: nextMovies };
+	}
+	if (countInList(document.movies, listId) >= 200) {
+		throw new ListCapError(listId);
+	}
+	const { movies, index } = upsertCatalogRow(document.movies, payload);
+	const movie = addMembership(movies[index]!, listId);
+	const nextMovies = movies.map((row, i) => (i === index ? movie : row));
+	return { ...document, movies: nextMovies };
+}
+
 export function createUserDocument(store: UserDocumentStore) {
 	let snapshot = store.current() ? migrateUserDocumentV2(store.current()!) : null;
 	const listeners = new Set<() => void>();
@@ -234,10 +272,15 @@ export function createUserDocument(store: UserDocumentStore) {
 			(snapshot?.movies ?? []).some(
 				(movie) => matchesEntry(movie, id, mediaType) && movie.memberships.length > 0,
 			),
-		isInFavorites: (id: string, mediaType?: MediaType) =>
+		isInMyMovies: (id: string, mediaType?: MediaType) =>
 			(snapshot?.movies ?? []).some(
 				(movie) =>
-					matchesEntry(movie, id, mediaType) && hasListMembership(movie, FAVORITES_LIST_ID),
+					matchesEntry(movie, id, mediaType) && hasListMembership(movie, MY_MOVIES_LIST_ID),
+			),
+		isInWatchNext: (id: string, mediaType?: MediaType) =>
+			(snapshot?.movies ?? []).some(
+				(movie) =>
+					matchesEntry(movie, id, mediaType) && hasListMembership(movie, WATCH_NEXT_LIST_ID),
 			),
 		toggleListMembership: (listId: string, payload: ToggleMoviePayload) =>
 			store.transact((document) => {
@@ -279,40 +322,15 @@ export function createUserDocument(store: UserDocumentStore) {
 				}
 				return { ...currentDoc, movies: nextMovies };
 			}),
-		setFavorites: (payload: ToggleMoviePayload, add: boolean) =>
+		setMyMovies: (payload: ToggleMoviePayload, add: boolean) =>
 			store.transact((document) => {
 				const currentDoc = requireDocument(document);
-				const inFavorites = currentDoc.movies.some(
-					(movie) =>
-						matchesEntry(movie, payload.id, payload.mediaType)
-						&& hasListMembership(movie, FAVORITES_LIST_ID),
-				);
-				if (add === inFavorites) {
-					return currentDoc;
-				}
-				if (!add) {
-					const id = payload.id;
-					const mediaType = payload.mediaType;
-					const nextMovies: UserMovie[] = [];
-					for (const movie of currentDoc.movies) {
-						if (!matchesEntry(movie, id, mediaType) || !hasListMembership(movie, FAVORITES_LIST_ID)) {
-							nextMovies.push(movie);
-							continue;
-						}
-						const stripped = removeMembership(movie, FAVORITES_LIST_ID);
-						if (stripped.memberships.length > 0) {
-							nextMovies.push(stripped);
-						}
-					}
-					return { ...currentDoc, movies: nextMovies };
-				}
-				if (countInList(currentDoc.movies, FAVORITES_LIST_ID) >= 200) {
-					throw new ListCapError(FAVORITES_LIST_ID);
-				}
-				const { movies, index } = upsertCatalogRow(currentDoc.movies, payload);
-				const movie = addMembership(movies[index]!, FAVORITES_LIST_ID);
-				const nextMovies = movies.map((row, i) => (i === index ? movie : row));
-				return { ...currentDoc, movies: nextMovies };
+				return setDedicatedListMembership(currentDoc, MY_MOVIES_LIST_ID, payload, add);
+			}),
+		setWatchNext: (payload: ToggleMoviePayload, add: boolean) =>
+			store.transact((document) => {
+				const currentDoc = requireDocument(document);
+				return setDedicatedListMembership(currentDoc, WATCH_NEXT_LIST_ID, payload, add);
 			}),
 		createList: (name: string) =>
 			store.transact((document) => {

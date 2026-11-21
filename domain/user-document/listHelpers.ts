@@ -4,9 +4,14 @@ import type { UserMovie } from "../../types/movie";
 import type { MediaType } from "../../types/catalog";
 import { catalogKey, defaultMediaType } from "../../utils/catalogKey";
 import {
-	FAVORITES_LIST_ID,
+	LEGACY_FAVORITES_LIST_ID,
+	MY_MOVIES_LIST_ID,
 	WATCH_NEXT_LIST_ID,
 } from "./listConstants";
+
+const LEGACY_LIST_PATH_ALIASES = new Map<string, string>([
+	[LEGACY_FAVORITES_LIST_ID, MY_MOVIES_LIST_ID],
+]);
 
 export function joinedAtMillis(membership: ListMembership): number {
 	const value = membership.joinedAt;
@@ -46,14 +51,14 @@ export function membershipJoinedAt(movie: UserMovie, listId: string): Date | und
 }
 
 export function listsInDisplayOrder(lists: UserList[]): UserList[] {
-	const favorites = lists.find((l) => l.id === FAVORITES_LIST_ID);
 	const watchNext = lists.find((l) => l.id === WATCH_NEXT_LIST_ID);
+	const myMovies = lists.find((l) => l.id === MY_MOVIES_LIST_ID);
 	const custom = lists
 		.filter((l) => l.kind === "custom")
 		.sort((a, b) => joinedAtMillis({ listId: "", joinedAt: a.createdAt }) - joinedAtMillis({ listId: "", joinedAt: b.createdAt }));
 	const result: UserList[] = [];
-	if (favorites) result.push(favorites);
 	if (watchNext) result.push(watchNext);
+	if (myMovies) result.push(myMovies);
 	return [...result, ...custom];
 }
 
@@ -118,9 +123,11 @@ export function listPath(list: UserList, lists: UserList[]): string {
 }
 
 export function findListByPathSegment(lists: UserList[], segment: string): UserList | undefined {
+	const canonicalId = LEGACY_LIST_PATH_ALIASES.get(segment) ?? segment;
 	const segments = listPathSegments(lists);
 	return (
 		lists.find((list) => segments.get(list.id) === segment)
+		?? lists.find((list) => list.id === canonicalId)
 		?? lists.find((list) => list.id === segment)
 	);
 }

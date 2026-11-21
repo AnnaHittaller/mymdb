@@ -1,5 +1,6 @@
 import type { DocumentData } from "firebase-admin/firestore";
 import type { H3Event } from "h3";
+import type { SystemListId } from "../../types/list";
 import { toUserDocument } from "../../domain/user-document/vueFireStore";
 import { buildPublishedListSnapshot } from "../../domain/share/buildPublishedListSnapshot";
 import { ShareListCapError, ShareListNotFoundError } from "../../domain/share/errors";
@@ -16,6 +17,16 @@ const UUID_RE =
 
 export function isShareId(shareId: string): boolean {
 	return UUID_RE.test(shareId);
+}
+
+function normalizeStoredSystemListId(value: string): SystemListId | undefined {
+	if (value === "my-movies" || value === "favorites") {
+		return "my-movies";
+	}
+	if (value === "watch-next") {
+		return "watch-next";
+	}
+	return undefined;
 }
 
 function toPublicSnapshot(snapshot: PublishedListSnapshot): PublicPublishedListSnapshot {
@@ -44,7 +55,10 @@ function parseStoredSnapshot(data: DocumentData, shareId: string): PublishedList
 		sourceListName: row.sourceListName,
 		sourceListKind: row.sourceListKind,
 		...(typeof row.sourceSystemListId === "string"
-			? { sourceSystemListId: row.sourceSystemListId as "favorites" | "watch-next" }
+			? (() => {
+					const sourceSystemListId = normalizeStoredSystemListId(row.sourceSystemListId);
+					return sourceSystemListId ? { sourceSystemListId } : {};
+				})()
 			: {}),
 		items: row.items as PublishedListSnapshot["items"],
 	};

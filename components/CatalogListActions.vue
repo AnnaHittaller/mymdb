@@ -7,7 +7,7 @@ const props = defineProps<{
 	size?: "sm" | "md" | "lg";
 }>();
 
-const { isOnAnyList, isInFavorites, setFavorites } = useUserDocument();
+const { isOnAnyList, isInWatchNext, setWatchNext } = useUserDocument();
 const { notifyListError } = useListCapToast();
 
 const pickerOpen = ref(false);
@@ -17,13 +17,13 @@ const mediaType = computed(() => props.payload.mediaType);
 const onAnyList = computed(() =>
 	isOnAnyList(props.payload.id, mediaType.value),
 );
-const inFavorites = computed(() =>
-	isInFavorites(props.payload.id, mediaType.value),
+const inWatchNext = computed(() =>
+	isInWatchNext(props.payload.id, mediaType.value),
 );
 
-async function toggleFavorites() {
+async function toggleWatchNext() {
 	try {
-		await setFavorites(props.payload, !inFavorites.value);
+		await setWatchNext(props.payload, !inWatchNext.value);
 	} catch (error) {
 		notifyListError(error);
 	}
@@ -46,12 +46,12 @@ async function toggleFavorites() {
 		<UButton
 			variant="outline"
 			color="primary"
-			:icon="inFavorites ? 'i-heroicons-heart-solid' : 'i-heroicons-heart'"
-			:label="inFavorites ? $t('detail.inFavorites') : $t('detail.addFavorites')"
+			:icon="inWatchNext ? 'i-heroicons-play-circle-solid' : 'i-heroicons-play-circle'"
+			:label="inWatchNext ? $t('detail.inWatchNext') : $t('detail.addWatchNext')"
 			:block="block"
 			:size="size"
 			:class="onAnyList ? '' : ''"
-			@click="toggleFavorites" />
+			@click="toggleWatchNext" />
 		<ListPickerOverlay v-model:open="pickerOpen" :movie-payload="payload" />
 	</div>
 </template>

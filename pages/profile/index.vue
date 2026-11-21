@@ -24,7 +24,7 @@ const hasPasswordProvider = computed(() => (user.value ? accountNeedsPassword(us
 const needsPassword = hasPasswordProvider;
 
 const { $pwa } = useNuxtApp();
-const showPwaInstall = computed(() => Boolean($pwa) && !$pwa.isPWAInstalled);
+const showPwaInstall = computed(() => ($pwa ? !$pwa.isPWAInstalled : false));
 
 async function installPwa() {
 	await $pwa?.install();

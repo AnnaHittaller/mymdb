@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createUserDocument } from "../user-document/createUserDocument";
-import { FAVORITES_LIST_ID } from "../user-document/listConstants";
+import { MY_MOVIES_LIST_ID } from "../user-document/listConstants";
 import { createMemoryUserDocumentStore } from "../user-document/memoryStore";
 import { DEFAULT_CATALOG_PREFS } from "../user-document/catalogPrefs";
 import { defaultSystemLists, migrateUserDocumentV2 } from "../user-document/migrateV2";
@@ -37,7 +37,7 @@ function baseUser() {
 				rating: 7,
 				poster: "",
 				seen: false,
-				memberships: [{ listId: FAVORITES_LIST_ID, joinedAt: new Date() }],
+				memberships: [{ listId: MY_MOVIES_LIST_ID, joinedAt: new Date() }],
 			} satisfies UserMovie,
 		],
 	});

@@ -19,9 +19,9 @@ const navLinkActiveClass = 'nav-item-active'
 				<IconAddToList class="nav-item-icon" />
 				<span class="nav-item-label">{{ $t('nav.myLists') }}</span>
 			</NuxtLink>
-			<NuxtLink v-if="user" to="/lists/favorites" :class="navLinkClass" :exact-active-class="navLinkActiveClass">
-				<UIcon name="i-heroicons-heart" class="nav-item-icon" />
-				<span class="nav-item-label">{{ $t('nav.favorites') }}</span>
+			<NuxtLink v-if="user" to="/lists/watch-next" :class="navLinkClass" :exact-active-class="navLinkActiveClass">
+				<UIcon name="i-heroicons-play-circle" class="nav-item-icon" />
+				<span class="nav-item-label">{{ $t('nav.watchNext') }}</span>
 			</NuxtLink>
 			<NuxtLink v-if="user" to="/browse" :class="navLinkClass" :exact-active-class="navLinkActiveClass">
 				<UIcon name="i-heroicons-fire" class="nav-item-icon" />

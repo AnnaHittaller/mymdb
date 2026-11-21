@@ -7,7 +7,7 @@ const props = defineProps<{
 	item: TrendingItem;
 }>();
 
-const { isOnAnyList, isInFavorites, setFavorites } = useUserDocument();
+const { isOnAnyList, isInWatchNext, setWatchNext } = useUserDocument();
 const { notifyListError } = useListCapToast();
 const { shareCatalogTitle } = useCatalogShare();
 
@@ -31,21 +31,21 @@ const moviePayload = computed(() =>
 );
 
 const onAnyList = computed(() => isOnAnyList(String(props.item.id), mediaType.value));
-const inFavorites = computed(() => isInFavorites(String(props.item.id), mediaType.value));
+const inWatchNext = computed(() => isInWatchNext(String(props.item.id), mediaType.value));
 
 const bookmarkClass = computed(() =>
 	onAnyList.value ? "text-primary hover:text-primary/75" : "text-fg-subtle hover:text-primary",
 );
 
-const favoritesClass = computed(() =>
-	inFavorites.value
+const watchNextClass = computed(() =>
+	inWatchNext.value
 		? "text-primary hover:text-primary/75"
 		: "text-fg-subtle hover:text-primary",
 );
 
-async function toggleFavorites() {
+async function toggleWatchNext() {
 	try {
-		await setFavorites(moviePayload.value, !inFavorites.value);
+		await setWatchNext(moviePayload.value, !inWatchNext.value);
 	} catch (error) {
 		notifyListError(error);
 	}
@@ -73,15 +73,15 @@ async function onShare() {
 			</button>
 		</MovieCardIconTooltip>
 		<MovieCardIconTooltip
-			:text="inFavorites ? $t('detail.removeFavorites') : $t('detail.addFavorites')">
+			:text="inWatchNext ? $t('detail.removeWatchNext') : $t('detail.addWatchNext')">
 			<button
 				type="button"
 				class="flex h-8 cursor-pointer items-center leading-none transition-colors duration-200"
-				:class="favoritesClass"
-				:aria-label="inFavorites ? $t('detail.removeFavorites') : $t('detail.addFavorites')"
-				@click="toggleFavorites">
+				:class="watchNextClass"
+				:aria-label="inWatchNext ? $t('detail.removeWatchNext') : $t('detail.addWatchNext')"
+				@click="toggleWatchNext">
 				<UIcon
-					:name="inFavorites ? 'i-heroicons-heart-solid' : 'i-heroicons-heart'"
+					:name="inWatchNext ? 'i-heroicons-play-circle-solid' : 'i-heroicons-play-circle'"
 					class="size-7" />
 			</button>
 		</MovieCardIconTooltip>

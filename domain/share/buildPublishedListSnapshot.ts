@@ -1,8 +1,9 @@
 import { defaultMediaType } from "../../utils/catalogKey";
 import type { UserList } from "../../types/list";
 import {
-	FAVORITES_LIST_ID,
+	LEGACY_FAVORITES_LIST_ID,
 	MAX_LIST_TITLES,
+	MY_MOVIES_LIST_ID,
 	WATCH_NEXT_LIST_ID,
 } from "../user-document/listConstants";
 import {
@@ -44,7 +45,9 @@ function toPublishedItem(movie: UserMovie): PublishedListItem {
 }
 
 function sourceSystemListId(list: UserList): PublishedListSnapshot["sourceSystemListId"] {
-	if (list.id === FAVORITES_LIST_ID) return FAVORITES_LIST_ID;
+	if (list.id === MY_MOVIES_LIST_ID || list.id === LEGACY_FAVORITES_LIST_ID) {
+		return MY_MOVIES_LIST_ID;
+	}
 	if (list.id === WATCH_NEXT_LIST_ID) return WATCH_NEXT_LIST_ID;
 	return undefined;
 }

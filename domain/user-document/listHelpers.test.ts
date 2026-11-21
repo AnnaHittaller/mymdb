@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { UserList } from "../../types/list";
-import { FAVORITES_LIST_ID, WATCH_NEXT_LIST_ID } from "./listConstants";
+import { LEGACY_FAVORITES_LIST_ID, MY_MOVIES_LIST_ID, WATCH_NEXT_LIST_ID } from "./listConstants";
 import { findListByPathSegment, listPath, slugifyListTitle } from "./listHelpers";
 
 function list(overrides: Partial<UserList> & Pick<UserList, "id" | "name">): UserList {
@@ -14,16 +14,17 @@ function list(overrides: Partial<UserList> & Pick<UserList, "id" | "name">): Use
 
 const system: UserList[] = [
 	list({
-		id: FAVORITES_LIST_ID,
+		id: WATCH_NEXT_LIST_ID,
 		kind: "system",
-		name: "Favorites",
+		name: "Watch next",
 		renamable: false,
 		createdAt: new Date(0),
 	}),
 	list({
-		id: WATCH_NEXT_LIST_ID,
+		id: MY_MOVIES_LIST_ID,
 		kind: "system",
-		name: "Later",
+		name: "My movies",
+		renamable: true,
 		createdAt: new Date(0),
 	}),
 ];
@@ -40,7 +41,12 @@ describe("list paths", () => {
 		const horror = list({ id: "uuid-horror", name: "Weekend Horror" });
 		const lists = [...system, horror];
 		expect(listPath(horror, lists)).toBe("/lists/weekend-horror");
-		expect(listPath(system[1]!, lists)).toBe("/lists/watch-next");
+		expect(listPath(system[0]!, lists)).toBe("/lists/watch-next");
+		expect(listPath(system[1]!, lists)).toBe("/lists/my-movies");
+	});
+
+	it("resolves legacy favorites slug", () => {
+		expect(findListByPathSegment(system, LEGACY_FAVORITES_LIST_ID)?.id).toBe(MY_MOVIES_LIST_ID);
 	});
 
 	it("gives the older list the bare slug when titles collide", () => {
@@ -60,8 +66,8 @@ describe("list paths", () => {
 	});
 
 	it("avoids system list paths", () => {
-		const custom = list({ id: "uuid-fav", name: "Favorites" });
-		expect(listPath(custom, [...system, custom])).toBe("/lists/favorites-2");
+		const custom = list({ id: "uuid-mm", name: "My movies" });
+		expect(listPath(custom, [...system, custom])).toBe("/lists/my-movies-2");
 	});
 
 	it("resolves a slug and a legacy id", () => {

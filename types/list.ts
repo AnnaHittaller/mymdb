@@ -1,4 +1,7 @@
-export type SystemListId = "favorites" | "watch-next";
+export type SystemListId = "my-movies" | "watch-next";
+
+/** @deprecated Legacy published snapshots. */
+export type LegacySystemListId = "favorites";
 
 export type UserList = {
 	id: string;

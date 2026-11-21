@@ -1,5 +1,11 @@
-export const FAVORITES_LIST_ID = "favorites";
+export const MY_MOVIES_LIST_ID = "my-movies";
+/** @deprecated Stored on legacy documents; rewritten on read. */
+export const LEGACY_FAVORITES_LIST_ID = "favorites";
 export const WATCH_NEXT_LIST_ID = "watch-next";
+
+export const MY_MOVIES_SEED_NAME = "My movies";
+export const WATCH_NEXT_SEED_NAME = "Watch next";
+export const LEGACY_FAVORITES_SEED_NAME = "Favorites";
 
 export const MAX_LIST_TITLES = 200;
 export const MAX_CUSTOM_LISTS = 50;

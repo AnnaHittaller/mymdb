@@ -9,7 +9,7 @@ const { t } = useI18n();
 
 const route = useRoute();
 const user = useCurrentUser();
-const { isInFavorites, isOnAnyList, setFavorites } = useUserDocument();
+const { isInWatchNext, isOnAnyList, setWatchNext } = useUserDocument();
 const { notifyListError } = useListCapToast();
 const { shareCatalogTitle } = useCatalogShare();
 
@@ -20,14 +20,14 @@ const loginTo = computed(() => ({
 	query: { redirect: route.fullPath },
 }));
 
-const inFavorites = computed(() => {
+const inWatchNext = computed(() => {
 	const payload = props.payload;
 	if (!payload) return false;
-	return isInFavorites(payload.id, payload.mediaType);
+	return isInWatchNext(payload.id, payload.mediaType);
 });
 
-const favoritesLabel = computed(() =>
-	inFavorites.value ? t("detail.removeFavorites") : t("detail.addFavorites"),
+const watchNextLabel = computed(() =>
+	inWatchNext.value ? t("detail.removeWatchNext") : t("detail.addWatchNext"),
 );
 
 const onAnyList = computed(() => {
@@ -51,8 +51,8 @@ const listButtonUi = computed(() => {
 	};
 });
 
-const favoritesButtonUi = computed(() => {
-	if (!inFavorites.value) return detailActionUi;
+const watchNextButtonUi = computed(() => {
+	if (!inWatchNext.value) return detailActionUi;
 	return {
 		...detailActionUi,
 		base: activeIconButtonUi,
@@ -60,11 +60,11 @@ const favoritesButtonUi = computed(() => {
 	};
 });
 
-async function toggleFavorites() {
+async function toggleWatchNext() {
 	const payload = props.payload;
 	if (!payload) return;
 	try {
-		await setFavorites(payload, !inFavorites.value);
+		await setWatchNext(payload, !inWatchNext.value);
 	} catch (error) {
 		notifyListError(error);
 	}
@@ -110,28 +110,28 @@ async function onShare() {
 				</UButton>
 			</MovieCardIconTooltip>
 
-			<MovieCardIconTooltip v-if="!user" :text="$t('detail.signInFavorites')">
+			<MovieCardIconTooltip v-if="!user" :text="$t('detail.signInWatchNext')">
 				<UButton
 					color="custom"
 					variant="iconbutton"
 					size="icon"
 					square
 					:ui="detailActionUi"
-					icon="i-heroicons-heart"
-					:aria-label="$t('detail.signInFavorites')"
+					icon="i-heroicons-play-circle"
+					:aria-label="$t('detail.signInWatchNext')"
 					:to="loginTo" />
 			</MovieCardIconTooltip>
-			<MovieCardIconTooltip v-else :text="favoritesLabel">
+			<MovieCardIconTooltip v-else :text="watchNextLabel">
 				<UButton
 					color="custom"
 					variant="iconbutton"
 					size="icon"
 					square
-					:ui="favoritesButtonUi"
-					:icon="inFavorites ? 'i-heroicons-heart-solid' : 'i-heroicons-heart'"
-					:aria-label="favoritesLabel"
+					:ui="watchNextButtonUi"
+					:icon="inWatchNext ? 'i-heroicons-play-circle-solid' : 'i-heroicons-play-circle'"
+					:aria-label="watchNextLabel"
 					:disabled="!payload"
-					@click="toggleFavorites" />
+					@click="toggleWatchNext" />
 			</MovieCardIconTooltip>
 
 			<MovieCardIconTooltip :text="$t('common.share')">

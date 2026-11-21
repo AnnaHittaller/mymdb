@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vitest";
 import type { UserDocumentData } from "./types";
+import type { UserList } from "../../types/list";
 import type { UserMovie } from "../../types/movie";
-import { FAVORITES_LIST_ID, WATCH_NEXT_LIST_ID } from "./listConstants";
+import {
+	LEGACY_FAVORITES_LIST_ID,
+	MY_MOVIES_LIST_ID,
+	WATCH_NEXT_LIST_ID,
+} from "./listConstants";
 import { migrateUserDocumentV2, defaultSystemLists } from "./migrateV2";
 
 function legacyMovie(id: string, overrides: Partial<UserMovie> = {}): UserMovie {
@@ -19,7 +24,7 @@ function legacyMovie(id: string, overrides: Partial<UserMovie> = {}): UserMovie 
 	};
 }
 
-function baseDoc(movies: UserMovie[] = []): UserDocumentData {
+function baseDoc(movies: UserMovie[] = [], lists: UserList[] = []): UserDocumentData {
 	return {
 		uid: "user-1",
 		username: "anna",
@@ -32,13 +37,14 @@ function baseDoc(movies: UserMovie[] = []): UserDocumentData {
 			watchProviderIds: [],
 			keywordIds: [],
 		},
-		lists: [],
+		lists,
 		movies,
+		schemaVersion: 2,
 	};
 }
 
 describe("migrateUserDocumentV2", () => {
-	it("maps legacy watchlist to favorites and next to watch-next", () => {
+	it("maps legacy watchlist to my-movies and next to watch-next", () => {
 		const migrated = migrateUserDocumentV2(
 			baseDoc([
 				legacyMovie("a"),
@@ -46,14 +52,47 @@ describe("migrateUserDocumentV2", () => {
 			]),
 		);
 
-		expect(migrated.lists.map((list) => list.id)).toEqual([FAVORITES_LIST_ID, WATCH_NEXT_LIST_ID]);
+		expect(migrated.lists.map((list) => list.id)).toEqual([WATCH_NEXT_LIST_ID, MY_MOVIES_LIST_ID]);
 		const a = migrated.movies.find((m) => m.id === "a")!;
-		expect(a.memberships.map((m) => m.listId)).toEqual([FAVORITES_LIST_ID]);
+		expect(a.memberships.map((m) => m.listId)).toEqual([MY_MOVIES_LIST_ID]);
 		const b = migrated.movies.find((m) => m.id === "b")!;
 		expect(b.memberships.map((m) => m.listId).sort()).toEqual(
-			[FAVORITES_LIST_ID, WATCH_NEXT_LIST_ID].sort(),
+			[MY_MOVIES_LIST_ID, WATCH_NEXT_LIST_ID].sort(),
 		);
 		expect(migrated.schemaVersion).toBe(2);
+	});
+
+	it("rewrites stored favorites id to my-movies", () => {
+		const migrated = migrateUserDocumentV2(
+			baseDoc(
+				[
+					{
+						...legacyMovie("a"),
+						memberships: [{ listId: LEGACY_FAVORITES_LIST_ID, joinedAt: new Date() }],
+					},
+				],
+				[
+					{
+						id: LEGACY_FAVORITES_LIST_ID,
+						kind: "system",
+						name: "Favorites",
+						renamable: false,
+						createdAt: new Date(0),
+					},
+					{
+						id: WATCH_NEXT_LIST_ID,
+						kind: "system",
+						name: "Watch next",
+						renamable: true,
+						createdAt: new Date(0),
+					},
+				],
+			),
+		);
+
+		expect(migrated.lists.find((l) => l.id === MY_MOVIES_LIST_ID)?.renamable).toBe(true);
+		expect(migrated.lists.find((l) => l.id === WATCH_NEXT_LIST_ID)?.renamable).toBe(false);
+		expect(migrated.movies[0]!.memberships[0]!.listId).toBe(MY_MOVIES_LIST_ID);
 	});
 
 	it("seeds default lists for empty library", () => {
