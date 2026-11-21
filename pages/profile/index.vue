@@ -24,14 +24,10 @@ const hasPasswordProvider = computed(() => (user.value ? accountNeedsPassword(us
 const needsPassword = hasPasswordProvider;
 
 const { $pwa } = useNuxtApp();
-const showPwaInstall = computed(() => Boolean($pwa?.showInstallPrompt));
+const showPwaInstall = computed(() => Boolean($pwa) && !$pwa.isPWAInstalled);
 
 async function installPwa() {
 	await $pwa?.install();
-}
-
-function dismissPwaInstall() {
-	$pwa?.cancelInstall();
 }
 
 watch(
@@ -136,19 +132,13 @@ const deleteCurrentUser = async () => {
 				<p class="mb-4 text-lg text-fg-muted">
 					{{ $t('profile.installHint') }}
 				</p>
-				<div class="flex flex-wrap gap-3">
-					<UButton
-						:label="$t('profile.install')"
-						icon="i-heroicons-arrow-down-tray"
-						size="lg"
-						@click="installPwa" />
-					<UButton
-						:label="$t('profile.notNow')"
-						variant="outline"
-						color="neutral"
-						size="lg"
-						@click="dismissPwaInstall" />
-				</div>
+				<UButton
+					:label="$t('profile.install')"
+					icon="i-heroicons-arrow-down-tray"
+					variant="outline"
+					size="lg"
+					class="w-fit"
+					@click="installPwa" />
 			</ProfileSectionCard>
 
 			<ProfileSectionCard :title="$t('profile.languagePreferences')" class="min-w-0">
