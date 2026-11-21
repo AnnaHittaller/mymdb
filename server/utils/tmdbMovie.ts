@@ -3,6 +3,7 @@ import { CACHE_DURATION } from '~/constants/movie'
 export type TmdbMovieDetails = {
 	id: number
 	title: string
+	release_date?: string | null
 	vote_average?: number | null
 	poster_path?: string | null
 	genres?: { id: number, name: string }[]

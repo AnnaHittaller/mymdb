@@ -74,6 +74,7 @@ const sections = computed(() => [
 				<li>{{ $t('legal.privacyStoresEmail') }}</li>
 				<li>{{ $t('legal.privacyStoresLists') }}</li>
 				<li>{{ $t('legal.privacyStoresPrefs') }}</li>
+				<li>{{ $t('legal.privacyProcessorsDtd') }}</li>
 				<li>{{ $t('legal.privacyStoresSession') }}</li>
 				<li>{{ $t('legal.privacyStoresOffline') }}</li>
 			</ul>
@@ -167,6 +168,7 @@ const sections = computed(() => [
 				<img src="/tmdb-logo.svg" alt="TMDB" class="h-5 w-auto" />
 			</a>
 			<p>{{ $t('legal.attributionFirebase') }}</p>
+			<p>{{ $t('legal.attributionDtd') }}</p>
 		</section>
 
 		<section id="contact" class="scroll-mt-8 space-y-3">

@@ -1,6 +1,7 @@
 import type { UserList } from "../../types/list";
 import type { UserMovie } from "../../types/movie";
 import type { CatalogPrefs } from "./catalogPrefs";
+import type { TriggerWarningPrefs } from "./triggerWarningPrefs";
 
 export type UserDocumentData = {
 	schemaVersion?: number;
@@ -10,6 +11,7 @@ export type UserDocumentData = {
 	theme: string;
 	locale?: string;
 	catalogPrefs: CatalogPrefs;
+	triggerWarningPrefs?: TriggerWarningPrefs;
 	lists: UserList[];
 	movies: UserMovie[];
 };

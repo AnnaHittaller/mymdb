@@ -12,6 +12,7 @@ import {
 	WATCH_NEXT_SEED_NAME,
 } from "./listConstants";
 import { DEFAULT_CATALOG_PREFS, normalizeCatalogPrefs } from "./catalogPrefs";
+import { DEFAULT_TRIGGER_WARNING_PREFS, normalizeTriggerWarningPrefs } from "./triggerWarningPrefs";
 import { DEFAULT_APP_LOCALE, normalizeAppLocale } from "../locale/appLocale";
 import type { UserDocumentData } from "./types";
 
@@ -176,6 +177,10 @@ export function migrateUserDocumentV2(doc: UserDocumentData): UserDocumentData {
 		? normalizeCatalogPrefs(doc.catalogPrefs)
 		: { ...DEFAULT_CATALOG_PREFS };
 
+	const triggerWarningPrefs = doc.triggerWarningPrefs
+		? normalizeTriggerWarningPrefs(doc.triggerWarningPrefs)
+		: { ...DEFAULT_TRIGGER_WARNING_PREFS };
+
 	const locale = normalizeAppLocale(doc.locale ?? DEFAULT_APP_LOCALE);
 
 	if (isV2Document({ ...doc, lists, movies })) {
@@ -184,6 +189,7 @@ export function migrateUserDocumentV2(doc: UserDocumentData): UserDocumentData {
 			schemaVersion: SCHEMA_VERSION_V2,
 			locale,
 			catalogPrefs,
+			triggerWarningPrefs,
 			lists,
 			movies,
 		};
@@ -194,6 +200,7 @@ export function migrateUserDocumentV2(doc: UserDocumentData): UserDocumentData {
 		schemaVersion: SCHEMA_VERSION_V2,
 		locale,
 		catalogPrefs,
+		triggerWarningPrefs,
 		lists,
 		movies,
 	};

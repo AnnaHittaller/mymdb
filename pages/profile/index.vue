@@ -145,6 +145,10 @@ const deleteCurrentUser = async () => {
 				<ProfileLanguagePrefs />
 			</ProfileSectionCard>
 
+			<ProfileSectionCard :title="$t('profile.triggerWarnings')" class="min-w-0">
+				<ProfileTriggerWarningPrefs />
+			</ProfileSectionCard>
+
 			<ProfileSectionCard :title="$t('profile.recommendations')" class="min-w-0">
 				<ProfileCatalogPrefs />
 			</ProfileSectionCard>

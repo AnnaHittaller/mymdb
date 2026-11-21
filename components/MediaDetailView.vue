@@ -135,6 +135,7 @@ async function onWatchTrailer() {
 					<p v-if="overview" class="max-w-3xl">
 						{{ overview }}
 					</p>
+					<DetailContentWarnings :media-id="mediaId" :media-type="mediaType" />
 					<DetailMetaRow :facts="facts" :jobs="jobs" />
 					<div v-if="visibleKeywords.length > 0" class="flex flex-col gap-2.5">
 						<p class="text-lg font-semibold text-fg-default">

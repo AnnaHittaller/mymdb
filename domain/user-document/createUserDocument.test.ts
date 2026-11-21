@@ -72,6 +72,13 @@ describe("user document", () => {
 		});
 	});
 
+	it("stores trigger warning prefs", async () => {
+		const document = createUserDocument(createMemoryUserDocumentStore(user()));
+		expect(document.triggerWarningPrefs()).toEqual({ topicIds: [] });
+		await document.setTriggerWarningPrefs({ topicIds: [153, 42] });
+		expect(document.triggerWarningPrefs()).toEqual({ topicIds: [153, 42] });
+	});
+
 	it("exposes lists, movies in list, and membership", () => {
 		const document = createUserDocument(
 			createMemoryUserDocumentStore(

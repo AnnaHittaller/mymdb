@@ -31,6 +31,11 @@ import {
 	DEFAULT_CATALOG_PREFS,
 	normalizeCatalogPrefs,
 } from "./catalogPrefs";
+import {
+	type TriggerWarningPrefs,
+	DEFAULT_TRIGGER_WARNING_PREFS,
+	normalizeTriggerWarningPrefs,
+} from "./triggerWarningPrefs";
 import { DEFAULT_APP_LOCALE, normalizeAppLocale, type AppLocale } from "../locale/appLocale";
 import type { UserDocumentData, UserDocumentStore } from "./types";
 
@@ -262,6 +267,8 @@ export function createUserDocument(store: UserDocumentStore) {
 		theme: () => snapshot?.theme ?? "",
 		locale: () => normalizeAppLocale(snapshot?.locale ?? DEFAULT_APP_LOCALE),
 		catalogPrefs: () => snapshot?.catalogPrefs ?? { ...DEFAULT_CATALOG_PREFS },
+		triggerWarningPrefs: () =>
+			snapshot?.triggerWarningPrefs ?? { ...DEFAULT_TRIGGER_WARNING_PREFS },
 		listById: (listId: string): UserList | undefined =>
 			snapshot?.lists.find((list) => list.id === listId),
 		isInList: (listId: string, id: string, mediaType?: MediaType) =>
@@ -419,6 +426,16 @@ export function createUserDocument(store: UserDocumentStore) {
 					return current;
 				}
 				return { ...current, catalogPrefs: next };
+			}),
+		setTriggerWarningPrefs: (patch: Partial<TriggerWarningPrefs>) =>
+			store.transact((document) => {
+				const current = requireDocument(document);
+				const previous = current.triggerWarningPrefs ?? { ...DEFAULT_TRIGGER_WARNING_PREFS };
+				const next = normalizeTriggerWarningPrefs({ ...previous, ...patch });
+				if (previous.topicIds.join(",") === next.topicIds.join(",")) {
+					return current;
+				}
+				return { ...current, triggerWarningPrefs: next };
 			}),
 		setUsername: (username: string) =>
 			store.transact((document) => {

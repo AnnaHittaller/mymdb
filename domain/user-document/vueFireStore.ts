@@ -8,6 +8,7 @@ import { migrateUserDocumentV2, parseMembershipsFromFirestore } from "./migrateV
 import { reconcileWatchlistMovies } from "./reconcileWatchlist";
 import { SCHEMA_VERSION_V2 } from "./listConstants";
 import { DEFAULT_CATALOG_PREFS, normalizeCatalogPrefs } from "./catalogPrefs";
+import { DEFAULT_TRIGGER_WARNING_PREFS, normalizeTriggerWarningPrefs } from "./triggerWarningPrefs";
 import { DEFAULT_APP_LOCALE, normalizeAppLocale } from "../locale/appLocale";
 import type { UserDocumentData, UserDocumentStore } from "./types";
 
@@ -107,6 +108,9 @@ export function toUserDocument(data: unknown, uid: string): UserDocumentData | n
 		catalogPrefs: record.catalogPrefs
 			? normalizeCatalogPrefs(record.catalogPrefs)
 			: { ...DEFAULT_CATALOG_PREFS },
+		triggerWarningPrefs: record.triggerWarningPrefs
+			? normalizeTriggerWarningPrefs(record.triggerWarningPrefs)
+			: { ...DEFAULT_TRIGGER_WARNING_PREFS },
 		lists: lists ?? [],
 		movies,
 	};
@@ -130,6 +134,7 @@ function serialize(document: UserDocumentData) {
 		theme: migrated.theme,
 		locale: migrated.locale ?? DEFAULT_APP_LOCALE,
 		catalogPrefs: migrated.catalogPrefs,
+		triggerWarningPrefs: migrated.triggerWarningPrefs ?? { ...DEFAULT_TRIGGER_WARNING_PREFS },
 		lists: migrated.lists.map((list) => ({
 			id: list.id,
 			kind: list.kind,

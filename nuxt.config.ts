@@ -217,6 +217,7 @@ export default defineNuxtConfig({
      apiKey: process.env.NUXT_API_KEY,
      apiBaseUrl: process.env.NUXT_API_BASE_URL,
      apiBearerToken: process.env.NUXT_API_BEARER_TOKEN,
+     dtdApiKey: process.env.DTD_API_KEY,
      public: {},
    },
 

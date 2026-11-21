@@ -15,6 +15,7 @@ import type { MediaTypeHint } from "../domain/user-document/reconcileWatchlist";
 import { createVueFireUserDocumentStore } from "../domain/user-document/vueFireStore";
 import type { MediaType } from "../types/catalog";
 import type { CatalogPrefs } from "../domain/user-document/catalogPrefs";
+import type { TriggerWarningPrefs } from "../domain/user-document/triggerWarningPrefs";
 import type { AppLocale } from "../domain/locale/appLocale";
 import type { UserList } from "../types/list";
 import type { UserMovie } from "../types/movie";
@@ -27,6 +28,7 @@ type UserDocumentApi = {
 	theme: ComputedRef<string>;
 	locale: ComputedRef<AppLocale>;
 	catalogPrefs: ComputedRef<CatalogPrefs>;
+	triggerWarningPrefs: ComputedRef<TriggerWarningPrefs>;
 	moviesInList: (listId: string) => UserMovie[];
 	listById: (listId: string) => UserList | undefined;
 	isInList: (listId: string, id: string, mediaType?: MediaType) => boolean;
@@ -44,6 +46,7 @@ type UserDocumentApi = {
 	setLocale: (locale: AppLocale) => Promise<void>;
 	refreshLibraryCatalog: () => Promise<void>;
 	setCatalogPrefs: (patch: Partial<CatalogPrefs>) => Promise<void>;
+	setTriggerWarningPrefs: (patch: Partial<TriggerWarningPrefs>) => Promise<void>;
 	setUsername: (username: string) => Promise<void>;
 	repairWatchlist: (hints: MediaTypeHint[]) => Promise<void>;
 	myMoviesListId: typeof MY_MOVIES_LIST_ID;
@@ -129,6 +132,10 @@ export function provideUserDocument() {
 			version.value;
 			return document.catalogPrefs();
 		}),
+		triggerWarningPrefs: computed(() => {
+			version.value;
+			return document.triggerWarningPrefs();
+		}),
 		moviesInList: (listId: string) => {
 			version.value;
 			return document.moviesInList(listId);
@@ -185,6 +192,7 @@ export function provideUserDocument() {
 			}
 		},
 		setCatalogPrefs: (patch) => guardedWrite(() => document.setCatalogPrefs(patch)),
+		setTriggerWarningPrefs: (patch) => guardedWrite(() => document.setTriggerWarningPrefs(patch)),
 		setUsername: (username) => guardedWrite(() => document.setUsername(username)),
 		repairWatchlist: (hints) => guardedWrite(() => document.repairWatchlist(hints)),
 		myMoviesListId: MY_MOVIES_LIST_ID,
