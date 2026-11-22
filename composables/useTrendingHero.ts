@@ -10,7 +10,8 @@ function warmFirstBackdrop(path: string) {
 	warmedBackdrop = true;
 	const run = () => {
 		const img = new Image();
-		const base = window.innerWidth < 1280 ? BACKDROP_COMPACT_IMAGE_URL : BACKDROP_IMAGE_URL;
+		// Match Hero backdrop `sizes`: compact below sm container width (639px).
+		const base = window.innerWidth <= 639 ? BACKDROP_COMPACT_IMAGE_URL : BACKDROP_IMAGE_URL;
 		img.src = `${base}${path}`;
 	};
 	if ("requestIdleCallback" in window) requestIdleCallback(run);

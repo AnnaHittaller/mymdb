@@ -32,10 +32,18 @@ export function cachedTrendingList(
 	return parseTrendingList(payload);
 }
 
-export function payloadDuringHydration(
+export function payloadDuringHydration<T>(
 	payloadKey: string,
 	nuxtApp: PayloadCache,
-): unknown {
+): T | undefined {
 	if (import.meta.client && !nuxtApp.isHydrating) return undefined;
-	return nuxtApp.payload.data[payloadKey] ?? nuxtApp.static.data[payloadKey];
+	const raw = nuxtApp.payload.data[payloadKey] ?? nuxtApp.static.data[payloadKey];
+	return raw as T | undefined;
+}
+
+export function getPayloadDuringHydration<T>(
+	payloadKey: string,
+	nuxtApp: PayloadCache,
+): T | undefined {
+	return payloadDuringHydration<T>(payloadKey, nuxtApp);
 }

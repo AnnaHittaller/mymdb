@@ -5,9 +5,11 @@ import { formatDetailYear, formatRatingOutOfTen, formatRuntimeMinutes } from "~/
 import { formatCreditNames } from "~/utils/normalizeDetailCredits";
 import { togglePayloadFromCatalog } from "~/utils/catalogMoviePayload";
 import { buildTvSeasonSummaries } from "~/utils/buildTvSeasonSummaries";
+import { POSTER_DETAIL_IMAGE_URL } from "~/constants/movie";
 import { catalogMetaDescription, catalogPosterOgImage } from "~/utils/catalogSeoMeta";
 import { formatTvShowStatus } from "~/utils/formatTvShowStatus";
-import { payloadDuringHydration } from "~/utils/trendingCache";
+import type { RelatedCard } from "~/types/catalog";
+import { getPayloadDuringHydration } from "~/utils/trendingCache";
 
 definePageMeta({
     layout: "default",
@@ -20,18 +22,15 @@ const route = useRoute()
 
 const showId = computed(() => String(route.params.id))
 
-const cachedPayload = (key: string, nuxtApp: ReturnType<typeof useNuxtApp>) =>
-    payloadDuringHydration(key, nuxtApp)
-
 const showFetch = useFetch<TvSeries>(() => `/api/tv/${showId.value}?language=${locale.value}`, {
     key: computed(() => `show-${showId.value}-${locale.value}`),
     watch: [locale],
-    getCachedData: cachedPayload,
+    getCachedData: (key, nuxtApp) => getPayloadDuringHydration<TvSeries>(key, nuxtApp),
 })
-const recommendationsFetch = useFetch(() => `/api/tv/recommendations?id=${showId.value}&language=${locale.value}`, {
+const recommendationsFetch = useFetch<RelatedCard[]>(() => `/api/tv/recommendations?id=${showId.value}&language=${locale.value}`, {
     key: computed(() => `recommendations-tv-${showId.value}-${locale.value}`),
     watch: [locale],
-    getCachedData: cachedPayload,
+    getCachedData: (key, nuxtApp) => getPayloadDuringHydration<RelatedCard[]>(key, nuxtApp),
 })
 
 const [{ data, pending, error }, { data: recommendations }] = await Promise.all([showFetch, recommendationsFetch])
@@ -91,6 +90,19 @@ useSeoMeta({
 			show.value?.name ? t("meta.seoWatchTitle", { title: show.value.name }) : t("meta.seoShowFallback"),
 		),
 	twitterImage: () => catalogPosterOgImage(show.value?.poster_path),
+});
+
+useHead(() => {
+	const path = show.value?.poster_path;
+	if (!path) return {};
+	return {
+		link: [{
+			rel: "preload",
+			as: "image",
+			href: `${POSTER_DETAIL_IMAGE_URL}${path}`,
+			fetchpriority: "high",
+		}],
+	};
 });
 
 const facts = computed<DetailFact[]>(() => {

@@ -157,8 +157,8 @@ async function onWatchTrailer(item: TrendingItem) {
 								alt=""
 								width="342"
 								height="513"
-								:fetchpriority="index === 0 ? 'auto' : 'low'"
-								:loading="index === 0 ? 'eager' : 'lazy'"
+								fetchpriority="low"
+								loading="lazy"
 								decoding="async"
 								class="aspect-[2/3] h-auto w-full rounded-lg object-cover @min-[400px]:aspect-auto @min-[400px]:h-full @min-[400px]:max-h-full @min-[400px]:min-h-0">
 						</div>

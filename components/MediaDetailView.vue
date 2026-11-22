@@ -96,6 +96,7 @@ async function onWatchTrailer() {
 						width="780"
 						height="1170"
 						fetchpriority="high"
+						loading="eager"
 						decoding="async"
 						:class="[mobilePosterClass, desktopPosterClass]">
 					<div

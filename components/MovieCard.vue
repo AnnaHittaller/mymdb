@@ -108,7 +108,16 @@ const moviePayload = computed(() => {
 		? localizedGenres.value
 		: genreNamesFrom(props.movie);
 	return togglePayloadFromCatalog(
-		{ ...props.movie, title: displayTitle.value },
+		{
+			id: props.movie.id,
+			mediaType: props.movie.mediaType,
+			title: displayTitle.value,
+			poster: props.movie.poster,
+			poster_path: props.movie.poster_path,
+			rating: props.movie.rating,
+			vote_average: props.movie.vote_average,
+			genres: genres.length ? genres : undefined,
+		},
 		resolvedMediaType.value,
 		genres.length ? genres : undefined,
 	);

@@ -4,8 +4,10 @@ import type { DetailFact, DetailJob } from "~/types/detailFact";
 import { formatDetailYear, formatRatingOutOfTen, formatRuntimeMinutes } from "~/utils/formatDetailFacts";
 import { formatCreditNames } from "~/utils/normalizeDetailCredits";
 import { togglePayloadFromCatalog } from "~/utils/catalogMoviePayload";
+import { POSTER_DETAIL_IMAGE_URL } from "~/constants/movie";
 import { catalogMetaDescription, catalogPosterOgImage } from "~/utils/catalogSeoMeta";
-import { payloadDuringHydration } from "~/utils/trendingCache";
+import type { RelatedCard } from "~/types/catalog";
+import { getPayloadDuringHydration } from "~/utils/trendingCache";
 
 definePageMeta({
     layout: "default",
@@ -18,18 +20,15 @@ const route = useRoute()
 
 const movieId = computed(() => String(route.params.id))
 
-const cachedPayload = (key: string, nuxtApp: ReturnType<typeof useNuxtApp>) =>
-    payloadDuringHydration(key, nuxtApp)
-
 const movieFetch = useFetch<Movie>(() => `/api/movies/${movieId.value}?language=${locale.value}`, {
     key: computed(() => `movie-${movieId.value}-${locale.value}`),
     watch: [locale],
-    getCachedData: cachedPayload,
+    getCachedData: (key, nuxtApp) => getPayloadDuringHydration<Movie>(key, nuxtApp),
 })
-const recommendationsFetch = useFetch(() => `/api/movies/recommendations?id=${movieId.value}&language=${locale.value}`, {
+const recommendationsFetch = useFetch<RelatedCard[]>(() => `/api/movies/recommendations?id=${movieId.value}&language=${locale.value}`, {
     key: computed(() => `recommendations-${movieId.value}-${locale.value}`),
     watch: [locale],
-    getCachedData: cachedPayload,
+    getCachedData: (key, nuxtApp) => getPayloadDuringHydration<RelatedCard[]>(key, nuxtApp),
 })
 
 const [{ data, pending, error }, { data: recommendations }] = await Promise.all([movieFetch, recommendationsFetch])
@@ -93,6 +92,19 @@ useSeoMeta({
 			movie.value?.title ? t("meta.seoWatchTitle", { title: movie.value.title }) : t("meta.seoMovieFallback"),
 		),
 	twitterImage: () => catalogPosterOgImage(movie.value?.poster_path),
+});
+
+useHead(() => {
+	const path = movie.value?.poster_path;
+	if (!path) return {};
+	return {
+		link: [{
+			rel: "preload",
+			as: "image",
+			href: `${POSTER_DETAIL_IMAGE_URL}${path}`,
+			fetchpriority: "high",
+		}],
+	};
 });
 
 const jobs = computed<DetailJob[]>(() => {
