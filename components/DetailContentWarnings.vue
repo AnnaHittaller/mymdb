@@ -11,8 +11,14 @@ const props = defineProps<{
 	mediaType: MediaType
 }>()
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
+const { topicLabel: dtdTopicLabel, severityLevelLabel: dtdSeverityLevelLabel } = useDtdLabels()
 const { triggerWarningPrefs } = useUserDocument()
+
+function topicLabel(row: ContentWarningTopicRow) {
+	void locale.value
+	return dtdTopicLabel(row.topicId, row.topicName)
+}
 
 const topicIds = computed(() => normalizeTriggerWarningPrefs(triggerWarningPrefs.value).topicIds)
 
@@ -71,15 +77,33 @@ function consensusLabel(row: ContentWarningTopicRow) {
 	}
 }
 
+function localizedSeverityBreakdown(breakdown: string): string {
+	void locale.value
+	return breakdown
+		.split(" · ")
+		.map((part) => {
+			const match = /^(.+?)\s+(\d+)%$/.exec(part.trim())
+			if (!match) return part
+			const [, label, percent] = match
+			return `${dtdSeverityLevelLabel(label ?? part)} ${percent}%`
+		})
+		.join(" · ")
+}
+
 function severityLine(row: ContentWarningTopicRow) {
+	void locale.value
 	if (row.verifiedSeverityLabel) {
-		return t("contentWarnings.verifiedSeverity", { level: row.verifiedSeverityLabel })
+		return t("contentWarnings.verifiedSeverity", {
+			level: dtdSeverityLevelLabel(row.verifiedSeverityLabel),
+		})
 	}
 	if (row.dominantSeverityLabel) {
-		return t("contentWarnings.communitySeverity", { level: row.dominantSeverityLabel })
+		return t("contentWarnings.communitySeverity", {
+			level: dtdSeverityLevelLabel(row.dominantSeverityLabel),
+		})
 	}
 	if (row.severityBreakdown) {
-		return row.severityBreakdown
+		return localizedSeverityBreakdown(row.severityBreakdown)
 	}
 	return null
 }
@@ -125,7 +149,7 @@ function severityLine(row: ContentWarningTopicRow) {
 						v-for="row in concernTopics"
 						:key="row.topicId"
 						class="space-y-1 border-b border-border-default pb-3 last:border-0">
-						<p class="font-medium text-fg-default">{{ row.topicName }}</p>
+						<p class="font-medium text-fg-default">{{ topicLabel(row) }}</p>
 						<p class="text-sm text-fg-muted">{{ consensusLabel(row) }}</p>
 						<p v-if="severityLine(row)" class="text-sm text-fg-muted">{{ severityLine(row) }}</p>
 					</li>

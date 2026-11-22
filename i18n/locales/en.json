@@ -289,7 +289,6 @@
     "triggerWarnings": "Trigger warnings",
     "triggerWarningsIntro": "Choose topics you want checked on each title detail page. Data comes from the Does the Dog Die community.",
     "triggerWarningsGlossary": "Browse all triggers on DoesTheDogDie.com",
-    "triggerWarningsEnglishHint": "Trigger names are shown in English (community wording from Does the Dog Die).",
     "triggerWarningsCommon": "Your selected triggers",
     "triggerWarningsEmpty": "No triggers selected — detail pages won't show content notes.",
     "triggerWarningsSelected": "{count} of {max} triggers selected",

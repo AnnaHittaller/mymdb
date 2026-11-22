@@ -20,7 +20,9 @@ type CategoryAccordionItem = {
 	topics: { id: number, name: string }[]
 }
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
+const { topicLabel: dtdTopicLabel, categoryLabel: dtdCategoryLabel, groupLabel: dtdGroupLabel } =
+	useDtdLabels()
 const userDocument = useUserDocument()
 const { triggerWarningPrefs, setTriggerWarningPrefs } = userDocument
 
@@ -43,7 +45,9 @@ const groups = computed(() => catalog.value?.groups ?? [])
 const topicNameById = computed(() => catalog.value?.topicNamesById ?? {})
 
 function topicLabel(topicId: number) {
-	return topicNameById.value[topicId] ?? String(topicId)
+	void locale.value
+	const english = topicNameById.value[topicId] ?? String(topicId)
+	return dtdTopicLabel(topicId, english)
 }
 
 function topicIdsInGroup(group: TriggerWarningTopicTreeGroup): number[] {
@@ -59,14 +63,21 @@ function selectedCountInTopics(topics: { id: number }[]): number {
 }
 
 function groupAccordionLabel(group: TriggerWarningTopicTreeGroup): string {
-	const base = group.shortName ?? group.name
+	void locale.value
+	const base = dtdGroupLabel(group.id, group.name, group.shortName)
 	const count = selectedIdsInGroup(group).length
 	return count > 0 ? `${base} (${count})` : base
 }
 
-function categoryAccordionLabel(name: string, allTopics: { id: number }[]): string {
+function categoryAccordionLabel(
+	id: number,
+	name: string,
+	allTopics: { id: number }[],
+): string {
+	void locale.value
+	const base = dtdCategoryLabel(id, name)
 	const count = selectedCountInTopics(allTopics)
-	return count > 0 ? `${name} (${count})` : name
+	return count > 0 ? `${base} (${count})` : base
 }
 
 async function persist(ids: number[]) {
@@ -101,20 +112,33 @@ const columnsContainerRef = ref<HTMLElement | null>(null)
 const columnCount = ref(1)
 
 function updateColumnCount(width: number) {
+	if (width < COLUMN_MIN_PX / 4) return
 	columnCount.value = Math.max(1, Math.floor((width + COLUMN_GAP_PX) / (COLUMN_MIN_PX + COLUMN_GAP_PX)))
 }
 
-onMounted(() => {
+function measureColumnCount() {
 	const element = columnsContainerRef.value
 	if (!element) return
-	updateColumnCount(element.clientWidth)
-	if (typeof ResizeObserver === "undefined") return
+	updateColumnCount(element.getBoundingClientRect().width)
+}
+
+onMounted(() => {
+	measureColumnCount()
+	const element = columnsContainerRef.value
+	if (!element || typeof ResizeObserver === "undefined") return
 	const observer = new ResizeObserver((entries) => {
-		const width = entries[0]?.contentRect.width ?? element.clientWidth
+		const width = entries[0]?.contentRect.width ?? element.getBoundingClientRect().width
 		updateColumnCount(width)
 	})
 	observer.observe(element)
 	onScopeDispose(() => observer.disconnect())
+})
+
+watch(locale, () => {
+	nextTick(() => {
+		measureColumnCount()
+		requestAnimationFrame(measureColumnCount)
+	})
 })
 
 const groupColumns = computed(() => {
@@ -156,9 +180,12 @@ function groupAccordionItem(group: TriggerWarningTopicTreeGroup): GroupAccordion
 }
 
 function filterTopics(topics: { id: number, name: string }[], groupId: number) {
+	void locale.value
 	const query = (panelFilters[String(groupId)] ?? "").trim().toLowerCase()
 	if (!query) return topics
-	return topics.filter((topic) => topic.name.toLowerCase().includes(query))
+	return topics.filter((topic) =>
+		topicLabel(topic.id).toLowerCase().includes(query),
+	)
 }
 
 function categoryAccordionItems(group: TriggerWarningTopicTreeGroup): CategoryAccordionItem[] {
@@ -167,7 +194,7 @@ function categoryAccordionItems(group: TriggerWarningTopicTreeGroup): CategoryAc
 			const visible = filterTopics(category.topics, group.id)
 			if (!visible.length) return null
 			return {
-				label: categoryAccordionLabel(category.name, category.topics),
+				label: categoryAccordionLabel(category.id, category.name, category.topics),
 				value: `${group.id}-${category.id}`,
 				topics: visible,
 			}
@@ -175,20 +202,25 @@ function categoryAccordionItems(group: TriggerWarningTopicTreeGroup): CategoryAc
 		.filter((entry): entry is CategoryAccordionItem => entry != null)
 }
 
+function accordionOpenValues(value: string | string[] | undefined): string[] {
+	if (value === undefined) return []
+	return Array.isArray(value) ? value : [value]
+}
+
 function mainAccordionOpen(groupId: number): string[] {
 	return openMainByGroupId[groupId] ?? []
 }
 
-function setMainAccordionOpen(groupId: number, value: string[]) {
-	openMainByGroupId[groupId] = value
+function setMainAccordionOpen(groupId: number, value: string | string[] | undefined) {
+	openMainByGroupId[groupId] = accordionOpenValues(value)
 }
 
 function categoryAccordionOpen(groupId: number): string[] {
 	return openCategoryByGroupId[groupId] ?? []
 }
 
-function setCategoryAccordionOpen(groupId: number, value: string[]) {
-	openCategoryByGroupId[groupId] = value
+function setCategoryAccordionOpen(groupId: number, value: string | string[] | undefined) {
+	openCategoryByGroupId[groupId] = accordionOpenValues(value)
 }
 </script>
 
@@ -205,9 +237,6 @@ function setCategoryAccordionOpen(groupId: number, value: string[]) {
 				class="text-base text-primary hover:underline">
 				{{ $t("profile.triggerWarningsGlossary") }}
 			</a>
-			<p class="text-base text-fg-muted">
-				{{ $t("profile.triggerWarningsEnglishHint") }}
-			</p>
 		</div>
 
 		<p v-if="status === 'pending'" class="text-base text-fg-muted">
@@ -308,7 +337,7 @@ function setCategoryAccordionOpen(groupId: number, value: string[]) {
 													<UCheckbox
 														:model-value="selectedTopicIds.includes(topic.id)"
 														:name="`trigger-${topic.id}`"
-														:label="topic.name"
+														:label="topicLabel(topic.id)"
 														size="md"
 														:disabled="
 															!selectedTopicIds.includes(topic.id)

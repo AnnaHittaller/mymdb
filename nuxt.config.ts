@@ -228,9 +228,9 @@ export default defineNuxtConfig({
     baseUrl: process.env.URL || 'https://mymdb-my-movie-watchlist.netlify.app',
     langDir: 'locales',
     locales: [
-      { code: 'en', language: 'en-US', name: 'English', files: ['en.json'] },
-      { code: 'de', language: 'de-DE', name: 'Deutsch', files: ['de.json'] },
-      { code: 'hu', language: 'hu-HU', name: 'Magyar', files: ['hu.json'] },
+      { code: 'en', language: 'en-US', name: 'English', files: ['en.json', 'dtd.en.json'] },
+      { code: 'de', language: 'de-DE', name: 'Deutsch', files: ['de.json', 'dtd.de.json'] },
+      { code: 'hu', language: 'hu-HU', name: 'Magyar', files: ['hu.json', 'dtd.hu.json'] },
     ],
     detectBrowserLanguage: {
       useCookie: true,
