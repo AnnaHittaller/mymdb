@@ -312,7 +312,20 @@
     "consensusInsufficient": "Noch zu wenige Community-Stimmen",
     "consensusInsufficientEarlyYes": "{yes} Ja / {no} Nein — noch zu wenige Stimmen für einen Community-Konsens",
     "verifiedSeverity": "Bestätigter Schweregrad: {level}",
-    "communitySeverity": "Community-Schweregrad: {level}"
+    "communitySeverity": "Community-Schweregrad: {level}",
+    "episodeBreakdownHint": "Deine Trigger werden für diese Serie gemeldet. Du kannst prüfen, zu welchen Folgen einer Staffel die Community Details hinterlassen hat.",
+    "seasonCheckButton": "Trigger für Staffel {season} prüfen",
+    "seasonCheckLoading": "Community-Folgenhinweise werden geladen…",
+    "seasonCheckError": "Folgenhinweise konnten nicht geladen werden. Bitte später erneut versuchen.",
+    "seasonModalTitle": "Trigger in Staffel {season}",
+    "seasonModalEmpty": "Keine Community-Folgenhinweise passen zu deinen Triggern in dieser Staffel. Serienweite Stimmen können trotzdem ohne Folgendetails gelten.",
+    "seasonModalEpisodesHeading": "Nach Folge",
+    "seasonModalUnspecifiedEpisode": "Diese Staffel, Folge nicht angegeben",
+    "seasonModalUnspecifiedSeries": "Serienweit (Staffel/Folge nicht angegeben)",
+    "seasonCoverageNote": "Folgenhinweise umfassen nur Meldungen mit Beschreibung, Cue oder Zeitstempel — nicht jede Ja-Stimme.",
+    "seasonCue": "Cue: {text}",
+    "seasonTimestamp": "Etwa bei {time}",
+    "dataAsOf": "Daten aktualisiert {date}. Der Server-Cache kann DTD-Antworten bis zu {days} Tage wiederverwenden."
   },
   "theme": {
     "emerald": "Smaragd",

@@ -312,7 +312,20 @@
     "consensusInsufficient": "Not enough community votes yet",
     "consensusInsufficientEarlyYes": "{yes} yes / {no} no — not enough votes for community consensus yet",
     "verifiedSeverity": "Verified severity: {level}",
-    "communitySeverity": "Community severity: {level}"
+    "communitySeverity": "Community severity: {level}",
+    "episodeBreakdownHint": "Your triggers are reported for this series. You can check which episodes in a season have community-written details.",
+    "seasonCheckButton": "Check triggers for season {season}",
+    "seasonCheckLoading": "Checking community episode notes…",
+    "seasonCheckError": "Couldn't load episode notes. Try again later.",
+    "seasonModalTitle": "Triggers in season {season}",
+    "seasonModalEmpty": "No community episode notes match your triggers for this season. Show-level votes can still apply without episode details.",
+    "seasonModalEpisodesHeading": "By episode",
+    "seasonModalUnspecifiedEpisode": "This season, episode not specified",
+    "seasonModalUnspecifiedSeries": "Series-wide (season/episode not specified)",
+    "seasonCoverageNote": "Episode notes only include community reports with descriptions, cues, or timestamps — not every yes vote.",
+    "seasonCue": "Cue: {text}",
+    "seasonTimestamp": "Around {time}",
+    "dataAsOf": "Data refreshed {date}. Server cache may reuse DTD responses for up to {days} days."
   },
   "theme": {
     "emerald": "Emerald",

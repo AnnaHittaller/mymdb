@@ -2,6 +2,7 @@ import { DTD_CACHE_MAX_AGE_SECONDS, dtdItemTypeForMedia } from "~/constants/dtd"
 import type {
 	DtdItemDetail,
 	DtdItemSearchResult,
+	DtdRating,
 	DtdTopic,
 	DtdTopicCategory,
 	DtdTopicSuperCategory,
@@ -102,6 +103,17 @@ export const fetchDtdItemDetail = defineCachedFunction(
 	{
 		maxAge: DTD_CACHE_MAX_AGE_SECONDS,
 		name: "dtd-item-detail",
+		getKey: (dtdItemId: number) => String(dtdItemId),
+	},
+)
+
+export const fetchDtdItemRatings = defineCachedFunction(
+	async (dtdItemId: number) => {
+		return await dtdFetch<DtdRating[]>(`/items/${dtdItemId}/ratings`)
+	},
+	{
+		maxAge: DTD_CACHE_MAX_AGE_SECONDS,
+		name: "dtd-item-ratings",
 		getKey: (dtdItemId: number) => String(dtdItemId),
 	},
 )

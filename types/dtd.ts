@@ -34,6 +34,23 @@ export type DtdItemSearchResult = {
 	tmdbId?: number | null
 }
 
+/** Community rating row from `GET /items/{id}/ratings` (substantive votes only). */
+export type DtdRating = {
+	id: number
+	yes: number
+	no: number
+	triggerDescription?: string | null
+	cueDescription?: string | null
+	index1: number
+	index2: number
+	position1?: number | null
+	position2?: number | null
+	position3?: number | null
+	itemId: number
+	topicId: number
+	severity?: number | null
+}
+
 export type DtdTopic = {
 	id: number
 	name: string

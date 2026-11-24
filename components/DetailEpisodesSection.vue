@@ -5,6 +5,7 @@ import {
 } from "~/constants/movie";
 import type { DetailEpisode, DetailSeasonResponse } from "~/types/detailEpisode";
 import type { TvSeasonSummary } from "~/types/tv";
+import type { ContentWarningsTvSeasonResponse } from "~/types/contentWarnings";
 import {
 	discoverFilterContent,
 	discoverMenuSlots,
@@ -17,6 +18,87 @@ const props = defineProps<{
 }>();
 
 const { t } = useI18n();
+
+const { canCheckTvSeasons, hasConcern, topicIds, warmTvEpisodeRatings } =
+	useContentWarningsForTitle(() => props.showId, "tv");
+
+const seasonCheckCache = reactive(new Map<number, ContentWarningsTvSeasonResponse>());
+/** Bumped when season check results land so episode pills refresh immediately. */
+const seasonCheckCacheVersion = ref(0);
+const seasonCheckPending = ref<number | null>(null);
+const seasonCheckError = ref(false);
+const seasonModalOpen = ref(false);
+const seasonModalSeason = ref(1);
+
+const activeSeasonNumber = computed(() => seasonNumberFrom(selectedSeason.value));
+
+const activeSeasonCheck = computed(
+	(): ContentWarningsTvSeasonResponse | null => {
+		void seasonCheckCacheVersion.value;
+		const season = activeSeasonNumber.value;
+		if (season == null) return null;
+		return seasonCheckCache.get(season) ?? null;
+	},
+);
+
+const warnedEpisodeNumbers = computed((): Set<number> => {
+	const payload = activeSeasonCheck.value;
+	if (!payload) return new Set();
+	const numbers = payload.episodes.map((row) => row.episodeNumber);
+	return new Set(numbers);
+});
+
+const seasonCheckLoading = computed(
+	() =>
+		activeSeasonNumber.value != null &&
+		seasonCheckPending.value === activeSeasonNumber.value,
+);
+
+const showEpisodeBreakdownHint = computed(
+	() => canCheckTvSeasons.value && hasConcern.value,
+);
+
+async function runSeasonCheck(seasonNumber: number) {
+	seasonModalSeason.value = seasonNumber;
+	seasonModalOpen.value = true;
+	seasonCheckError.value = false;
+
+	const cached = seasonCheckCache.get(seasonNumber);
+	if (cached) return;
+
+	seasonCheckPending.value = seasonNumber;
+	try {
+		await warmTvEpisodeRatings();
+		const data = await $fetch<ContentWarningsTvSeasonResponse>(
+			"/api/content-warnings/tv-season",
+			{
+				query: {
+					id: props.showId,
+					season: seasonNumber,
+					topics: topicIds.value.join(","),
+				},
+			},
+		);
+		seasonCheckCache.set(seasonNumber, data);
+		seasonCheckCacheVersion.value += 1;
+	} catch {
+		seasonCheckError.value = true;
+	} finally {
+		if (seasonCheckPending.value === seasonNumber) {
+			seasonCheckPending.value = null;
+		}
+	}
+}
+
+function onSeasonCheckClick() {
+	const season = activeSeasonNumber.value;
+	if (season == null || !canCheckTvSeasons.value) return;
+	void runSeasonCheck(season);
+}
+
+function episodeHasTriggerWarning(episodeNumber: number): boolean {
+	return warnedEpisodeNumbers.value.has(episodeNumber);
+}
 
 const selectableSeasons = computed(() =>
 	props.seasons.filter((season) => season.season_number > 0),
@@ -155,6 +237,11 @@ function selectEpisode(episodeNumber: number) {
 	selectedEpisodeNumber.value = episodeNumber;
 }
 
+const seasonModalPayload = computed(() => {
+	void seasonCheckCacheVersion.value;
+	return seasonCheckCache.get(seasonModalSeason.value) ?? null;
+})
+
 const seasonSelectUi = {
 	base: `${discoverFilterTrigger} min-h-10 min-w-[10.5rem] w-max max-w-none [&>span]:whitespace-nowrap`,
 	placeholder: "text-fg-default",
@@ -196,6 +283,30 @@ const seasonSelectUi = {
 			]">
 			<div class="min-h-0 overflow-hidden">
 				<div class="relative flex flex-col gap-4 pt-4">
+					<p
+						v-if="showEpisodeBreakdownHint"
+						class="text-sm text-fg-muted">
+						{{ $t("contentWarnings.episodeBreakdownHint") }}
+					</p>
+
+					<div
+						v-if="canCheckTvSeasons && activeSeasonNumber != null"
+						class="flex flex-wrap items-center gap-2">
+						<UButton
+							type="button"
+							size="md"
+							color="neutral"
+							variant="outline"
+							class="w-fit"
+							icon="i-heroicons-magnifying-glass"
+							:loading="seasonCheckLoading"
+							@click="onSeasonCheckClick">
+							{{ $t("contentWarnings.seasonCheckButton", { season: activeSeasonNumber }) }}
+						</UButton>
+						<p v-if="seasonCheckError" class="text-sm text-fg-muted">
+							{{ $t("contentWarnings.seasonCheckError") }}
+						</p>
+					</div>
 					<div
 						v-if="isLoading"
 						class="pointer-events-none absolute inset-0 z-10 flex items-center justify-center rounded-lg bg-surface-overlay/60">
@@ -224,9 +335,11 @@ const seasonSelectUi = {
 									type="button"
 									size="md"
 									class="shrink-0 rounded-full text-base"
-									:color="selectedEpisodeNumber === episode.episode_number
-										? 'primary'
-										: 'neutral'
+									:color="episodeHasTriggerWarning(episode.episode_number)
+										? 'warning'
+										: selectedEpisodeNumber === episode.episode_number
+											? 'primary'
+											: 'neutral'
 										"
 									:variant="selectedEpisodeNumber === episode.episode_number
 										? 'solid'
@@ -234,6 +347,10 @@ const seasonSelectUi = {
 										"
 									:aria-current="selectedEpisodeNumber === episode.episode_number
 										? 'true'
+										: undefined
+										"
+									:icon="episodeHasTriggerWarning(episode.episode_number)
+										? 'i-heroicons-exclamation-triangle'
 										: undefined
 										"
 									@click="selectEpisode(episode.episode_number)">
@@ -332,5 +449,11 @@ const seasonSelectUi = {
 				:aria-label="episodesExpanded ? $t('detail.collapseEpisodes') : $t('detail.expandEpisodes')"
 				@click="toggleEpisodesPanel" />
 		</div>
+
+		<DetailSeasonTriggerModal
+			v-model:open="seasonModalOpen"
+			:season-number="seasonModalSeason"
+			:payload="seasonModalPayload"
+			:pending="seasonCheckPending === seasonModalSeason" />
 	</section>
 </template>

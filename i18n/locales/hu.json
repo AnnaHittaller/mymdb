@@ -312,7 +312,20 @@
     "consensusInsufficient": "Még nincs elég közösségi szavazat",
     "consensusInsufficientEarlyYes": "{yes} igen / {no} nem — még nincs elég szavazat a közösségi konszenzushoz",
     "verifiedSeverity": "Ellenőrzött súlyosság: {level}",
-    "communitySeverity": "Közösségi súlyosság: {level}"
+    "communitySeverity": "Közösségi súlyosság: {level}",
+    "episodeBreakdownHint": "A felkavaró tartalom témáid ehhez a sorozathoz jelentve vannak. Évadonként megnézheted, mely epizódokhoz írt a közösség részleteket.",
+    "seasonCheckButton": "Felkavaró tartalom — {season}. évad",
+    "seasonCheckLoading": "Közösségi epizódmegjegyzések betöltése…",
+    "seasonCheckError": "Nem sikerült betölteni az epizódmegjegyzéseket. Próbáld újra később.",
+    "seasonModalTitle": "Felkavaró tartalom a {season}. évadban",
+    "seasonModalEmpty": "Ehhez az évadhhoz nincs közösségi epizódmegjegyzés a témáidhoz. A sorozatszintű szavazatok ettől még érvényesek lehetnek.",
+    "seasonModalEpisodesHeading": "Epizódonként",
+    "seasonModalUnspecifiedEpisode": "Ez az évad, epizód nincs megadva",
+    "seasonModalUnspecifiedSeries": "Sorozatszintű (évad/epizód nincs megadva)",
+    "seasonCoverageNote": "Az epizódmegjegyzések csak leírással, jelzéssel vagy időbélyeggel rendelkező bejegyzéseket tartalmaznak — nem minden igen szavazatot.",
+    "seasonCue": "Jelzés: {text}",
+    "seasonTimestamp": "Kb. {time}",
+    "dataAsOf": "Adat frissítve: {date}. A szerver cache akár {days} napig újrahasználhatja a DTD válaszokat."
   },
   "theme": {
     "emerald": "Smaragd",

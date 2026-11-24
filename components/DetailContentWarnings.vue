@@ -1,10 +1,9 @@
 <script setup lang="ts">
 import { browsingModalUi } from "~/constants/browsingOverlayUi"
 import { DTD_ATTRIBUTION_URL } from "~/constants/dtd"
-import type { ContentWarningTopicRow, ContentWarningsByTmdbResponse } from "~/types/contentWarnings"
+import type { ContentWarningTopicRow } from "~/types/contentWarnings"
 import type { MediaType } from "~/types/catalog"
 import { topicSurfacesAsConcern } from "~/domain/content-warnings/consensus"
-import { normalizeTriggerWarningPrefs } from "~/domain/user-document/triggerWarningPrefs"
 
 const props = defineProps<{
 	mediaId: string
@@ -13,37 +12,21 @@ const props = defineProps<{
 
 const { t, locale } = useI18n()
 const { topicLabel: dtdTopicLabel, severityLevelLabel: dtdSeverityLevelLabel } = useDtdLabels()
-const { triggerWarningPrefs } = useUserDocument()
+
+const {
+	data,
+	showSection,
+	hasConcern,
+	warmTvEpisodeRatings,
+} = useContentWarningsForTitle(
+	() => props.mediaId,
+	() => props.mediaType,
+)
 
 function topicLabel(row: ContentWarningTopicRow) {
 	void locale.value
 	return dtdTopicLabel(row.topicId, row.topicName)
 }
-
-const topicIds = computed(() => normalizeTriggerWarningPrefs(triggerWarningPrefs.value).topicIds)
-
-const { data, status } = useFetch<ContentWarningsByTmdbResponse>(
-	() => "/api/content-warnings/by-tmdb",
-	{
-		key: computed(
-			() => `content-warnings-${props.mediaType}-${props.mediaId}-${topicIds.value.join(",")}`,
-		),
-		query: computed(() => ({
-			media: props.mediaType,
-			id: props.mediaId,
-			topics: topicIds.value.join(","),
-		})),
-		watch: [topicIds, () => props.mediaId, () => props.mediaType],
-	},
-)
-
-const showSection = computed(() => {
-	if (!topicIds.value.length) return false
-	if (status.value === "pending") return false
-	return data.value?.foundInDtd === true
-})
-
-const hasConcern = computed(() => (data.value?.yesCount ?? 0) > 0)
 
 const concernTopics = computed(() =>
 	(data.value?.topics ?? []).filter((row) =>
@@ -52,6 +35,11 @@ const concernTopics = computed(() =>
 )
 
 const modalOpen = ref(false)
+
+watch(modalOpen, (open) => {
+	if (!open || props.mediaType !== "tv" || !hasConcern.value) return
+	void warmTvEpisodeRatings()
+})
 
 const contentWarningsModalUi = {
 	...browsingModalUi,
