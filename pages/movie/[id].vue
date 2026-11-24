@@ -20,18 +20,20 @@ const route = useRoute()
 
 const movieId = computed(() => String(route.params.id))
 
-const movieFetch = useFetch<Movie>(() => `/api/movies/${movieId.value}?language=${locale.value}`, {
+const { data, pending, error } = useFetch<Movie>(() => `/api/movies/${movieId.value}?language=${locale.value}`, {
     key: computed(() => `movie-${movieId.value}-${locale.value}`),
     watch: [locale],
     getCachedData: (key, nuxtApp) => getPayloadDuringHydration<Movie>(key, nuxtApp),
 })
-const recommendationsFetch = useFetch<RelatedCard[]>(() => `/api/movies/recommendations?id=${movieId.value}&language=${locale.value}`, {
-    key: computed(() => `recommendations-${movieId.value}-${locale.value}`),
-    watch: [locale],
-    getCachedData: (key, nuxtApp) => getPayloadDuringHydration<RelatedCard[]>(key, nuxtApp),
-})
-
-const [{ data, pending, error }, { data: recommendations }] = await Promise.all([movieFetch, recommendationsFetch])
+const { data: recommendations, pending: pendingRecommendations } = useFetch<RelatedCard[]>(
+    () => `/api/movies/recommendations?id=${movieId.value}&language=${locale.value}`,
+    {
+        key: computed(() => `recommendations-${movieId.value}-${locale.value}`),
+        watch: [locale],
+        lazy: true,
+        getCachedData: (key, nuxtApp) => getPayloadDuringHydration<RelatedCard[]>(key, nuxtApp),
+    },
+)
 
 const movie = computed(() => data.value)
 const moviesWithPoster = computed(() => recommendations.value ?? [])
@@ -123,7 +125,7 @@ const jobs = computed<DetailJob[]>(() => {
 </script>
 
 <template>
-    <div v-if="pending" class="px-8 py-8 text-lg">{{ $t('common.loading') }}</div>
+    <MediaDetailSkeleton v-if="pending" />
     <MediaDetailView
         v-else-if="movie && !error"
         :title="movie.title"
@@ -142,17 +144,10 @@ const jobs = computed<DetailJob[]>(() => {
         :list-payload="listPayload"
         :collection="movie.collection ?? null">
         <template #related>
-            <div v-if="moviesWithPoster.length > 0" class="flex min-w-0 flex-col gap-3">
-                <Heading flush tier="section">{{ $t('detail.youMayAlsoLike') }}</Heading>
-                <div class="movie-grid">
-                    <MovieCard
-                        v-for="item in moviesWithPoster"
-                        :key="`${item.mediaType ?? 'movie'}-${item.id}`"
-                        :movie="item"
-                        :media-type="item.mediaType ?? 'movie'"
-                        show-media-type />
-                </div>
-            </div>
+            <MediaDetailRelated
+                :items="moviesWithPoster"
+                :pending="pendingRecommendations"
+                fallback-media-type="movie" />
         </template>
     </MediaDetailView>
     <div v-else>

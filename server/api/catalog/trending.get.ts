@@ -2,6 +2,7 @@ import { CACHE_DURATION } from "~/constants/movie";
 import type { MediaType } from "~/types/catalog";
 import type { TmdbMediaRow } from "~/server/utils/tmdbNormalize";
 import { toTrendingItem } from "~/server/utils/tmdbNormalize";
+import { catalogPageOrNull } from "~/utils/catalogPage";
 
 function trendingMediaType(query: Record<string, unknown>): MediaType | null {
 	const type = String(query.type ?? "")

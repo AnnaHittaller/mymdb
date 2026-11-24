@@ -1,6 +1,7 @@
 import { CACHE_DURATION } from "~/constants/movie"
 import { UPCOMING_WINDOW_DAYS } from "~/constants/upcoming"
 import { upcomingCatalogTitles } from "~/server/utils/catalogUpcoming"
+import { catalogPageOrNull } from "~/utils/catalogPage"
 
 function parseIdList(value: unknown): number[] | undefined {
 	const raw = String(value ?? "").trim()
