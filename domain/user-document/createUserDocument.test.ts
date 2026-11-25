@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createUserDocument, type CatalogUpdate } from "./createUserDocument";
+import { createUserDocument } from "./createUserDocument";
 import { createMemoryUserDocumentStore } from "./memoryStore";
 import type { UserDocumentData } from "./types";
 import type { UserMovie } from "../../types/movie";

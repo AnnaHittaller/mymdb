@@ -22,7 +22,7 @@ function itemMediaType(item: RelatedCard): MediaType {
 			<USkeleton
 				v-for="n in 6"
 				:key="n"
-				class="aspect-[2/3] w-full rounded-[12px]" />
+				class="aspect-2/3 w-full rounded-xl" />
 		</div>
 		<div v-else class="movie-grid">
 			<MovieCard

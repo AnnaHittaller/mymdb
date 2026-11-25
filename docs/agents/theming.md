@@ -40,7 +40,7 @@ See THEME MAP in `tailwind.css` for the complete list (elevated surfaces, border
 - **Config:** `discoverSelectTriggerSlots` + `discoverMenuSlots` (and `discoverInputMenuTriggerSlots` for actor search) merged in `app.config.ts`.
 - **Triggers:** `discover-filter-control` on `USelect` / `USelectMenu` **base** and `UInputMenu` **root**; inner field is `discover-filter-input` on `UInputMenu` **base** (the real `<input>`).
 - **Variant `none`:** avoids Nuxt `outline` rings; fills/borders come from the utilities (`!bg-default`, `border-border-default`, …).
-- **8px radius:** `rounded-[8px]` on the shared `filterTrigger` string in `discoverFilterUi.ts` (theme default is `rounded-md`).
+- **8px radius:** `rounded-lg` on the shared `filterTrigger` string in `discoverFilterUi.ts` (theme default is `rounded-md`).
 - **Menu scroll lock:** browse filter controls use `:content="discoverFilterContent"` (`position: 'popper'`, `bodyLock: true` in **`discoverFilterUi.ts`**). **`UApp`** sets **`scroll-body="false"`** (`app.vue`). **`useScrollbarGutter()`** toggles **`html.scrollbar-gutter-stable`** only when the document overflows vertically, so short pages (lists, profile) do not reserve gutter space.
 - **`inputMenu.slots.placeholder`:** not used for typed placeholders; use the `placeholder` prop + **base** slot classes instead.
 

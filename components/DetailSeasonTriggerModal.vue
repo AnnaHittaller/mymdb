@@ -14,7 +14,7 @@ const emit = defineEmits<{
 	"update:open": [value: boolean]
 }>()
 
-const { t, locale, d } = useI18n()
+const { locale, d } = useI18n()
 const { topicLabel: dtdTopicLabel } = useDtdLabels()
 
 const modalOpen = computed({

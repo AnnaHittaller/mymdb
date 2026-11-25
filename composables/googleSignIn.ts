@@ -4,10 +4,10 @@ import {
 	linkWithPopup,
 	signInWithEmailAndPassword,
 	signInWithPopup,
-	type Auth,
-	type UserCredential,
 } from "firebase/auth";
-import type { GoogleAuthProvider as GoogleAuthProviderType } from "firebase/auth";
+import type { GoogleAuthProvider as GoogleAuthProviderType,
+	Auth,
+	UserCredential } from "firebase/auth";
 
 export type GoogleSignInOptions = {
 	email?: string;

@@ -44,7 +44,7 @@ const { ratingItems, discoverSortItems } = useDiscoverFilterLabels();
 const filterMenuControl = { highlightOnHover: true };
 const filterFieldClass = "w-full min-w-0";
 const browsePanelClass
-	= "flex h-full w-full min-w-0 flex-col gap-4 rounded-[12px] border border-border-default bg-surface-overlay/70 p-4 transition-opacity";
+	= "flex h-full w-full min-w-0 flex-col gap-4 rounded-xl border border-border-default bg-surface-overlay/70 p-4 transition-opacity";
 const browseFilterGridClass
 	= "grid w-full min-w-0 gap-4 [grid-template-columns:repeat(auto-fit,minmax(min(100%,11rem),1fr))]";
 const browseChipClass

@@ -9,11 +9,11 @@
 					<div
 						class="flex w-full justify-center max-md:-mx-4 max-md:w-[calc(100%+2*theme(spacing.4))] md:justify-start">
 						<USkeleton
-							class="aspect-2/3 h-auto max-h-150 w-[min(100%,400px)] max-w-full rounded-[12px] md:w-full md:max-h-[calc(100dvh-8.5rem)] md:max-w-none" />
+							class="aspect-2/3 h-auto max-h-150 w-[min(100%,400px)] max-w-full rounded-xl md:w-full md:max-h-[calc(100dvh-8.5rem)] md:max-w-none" />
 					</div>
 					<div class="flex w-full max-w-full flex-col gap-3 max-md:max-w-[min(100%,400px)] md:max-w-none">
-						<USkeleton class="h-12 w-full rounded-[8px]" />
-						<USkeleton class="h-10 w-full rounded-[8px]" />
+						<USkeleton class="h-12 w-full rounded-lg" />
+						<USkeleton class="h-10 w-full rounded-lg" />
 					</div>
 				</aside>
 

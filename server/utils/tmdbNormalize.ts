@@ -1,5 +1,5 @@
-import type { MediaType } from "~/types/catalog";
-import type { CatalogCard, TrendingItem } from "~/types/catalog";
+import type { MediaType, CatalogCard, TrendingItem } from "~/types/catalog";
+
 
 export type TmdbMediaRow = {
 	id: number

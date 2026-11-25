@@ -152,7 +152,7 @@ const groupColumns = computed(() => {
 
 const triggerWarningAccordionUi = {
 	root: "w-full",
-	item: "h-fit w-full min-w-0 flex flex-col rounded-[8px] border border-border-default bg-surface-inset overflow-hidden",
+	item: "h-fit w-full min-w-0 flex flex-col rounded-lg border border-border-default bg-surface-inset overflow-hidden",
 	trigger:
 		"flex w-full cursor-pointer items-center gap-2 px-4 py-3 text-left text-base font-semibold text-fg-default transition-colors hover:bg-surface-hover",
 	content: "px-4 pb-4 text-base",
@@ -160,7 +160,7 @@ const triggerWarningAccordionUi = {
 
 const categoryAccordionUi = {
 	root: "flex w-full flex-col gap-2 text-base",
-	item: "rounded-[6px] border border-border-default/70 bg-surface-page/40 overflow-hidden",
+	item: "rounded-md border border-border-default/70 bg-surface-page/40 overflow-hidden",
 	trigger:
 		"flex w-full cursor-pointer items-center gap-2 px-3 py-2.5 text-left text-base font-medium text-fg-default transition-colors hover:bg-surface-hover",
 	content: "px-3 pb-3 text-base",

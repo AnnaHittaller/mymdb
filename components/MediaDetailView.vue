@@ -61,7 +61,7 @@ function browseKeywordQuery(keyword: DetailKeyword) {
 }
 
 const mobilePosterClass =
-	"aspect-[2/3] h-auto max-h-[37.5rem] w-[min(100%,400px)] max-w-full object-cover";
+	"aspect-2/3 h-auto max-h-[37.5rem] w-[min(100%,400px)] max-w-full object-cover";
 const desktopPosterClass = "md:w-full md:max-h-[calc(100dvh-8.5rem)] md:max-w-none";
 
 async function play(trailer: TrailerRef) {

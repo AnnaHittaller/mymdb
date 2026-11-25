@@ -5,7 +5,7 @@ import { normalizeAppLocale } from "~/domain/locale/appLocale"
 const UI_LOCALE: Record<AppLocale, typeof en> = {
 	en,
 	de,
-	hu: en,
+	hu,
 }
 
 export function useNuxtUiLocale() {

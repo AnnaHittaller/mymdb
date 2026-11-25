@@ -1,4 +1,4 @@
-import { MAX_CATALOG_GENRE_PREFS, MAX_CATALOG_KEYWORD_PREFS } from "~/domain/user-document/catalogPrefs"
+import { MAX_CATALOG_KEYWORD_PREFS } from "~/domain/user-document/catalogPrefs"
 import {
 	flatrateWatchProviders,
 	providerIdsForDiscover,
@@ -44,14 +44,6 @@ export function upcomingReleaseWindow(days: number): { gte: string, lte: string 
 	const end = new Date(start)
 	end.setUTCDate(end.getUTCDate() + Math.max(1, days))
 	return { gte: utcDateIso(start), lte: utcDateIso(end) }
-}
-
-function parseGenreIds(ids: number[] | undefined): string {
-	if (!ids?.length) return ""
-	return ids
-		.filter((id) => Number.isFinite(id) && id > 0)
-		.slice(0, MAX_CATALOG_GENRE_PREFS)
-		.join("|")
 }
 
 function parseDiscoverIds(ids: number[] | undefined, max: number): string {

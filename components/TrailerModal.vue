@@ -11,8 +11,6 @@ const props = defineProps<{
 }>();
 
 const { preferences, isConsentExpired, updatePreferences } = useCookieConsent();
-const { t } = useI18n();
-
 const trailerSite = computed(() => (props.trailer?.site === "Vimeo" ? "Vimeo" : "YouTube"));
 
 const embedsAllowed = computed(

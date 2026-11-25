@@ -12,7 +12,6 @@ function saved(
 ): UserMovie {
 	return {
 		id,
-		title: overrides.title,
 		rating: 0,
 		poster: "",
 		seen: false,

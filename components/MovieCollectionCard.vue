@@ -60,14 +60,14 @@ const arrowButtonUi = {
 	<div class="@container h-full w-full min-w-0">
 		<NuxtLink
 			:to="to"
-			class="group flex h-full w-full flex-wrap gap-3 rounded-[12px] border border-border-default bg-surface-overlay/70 p-2 backdrop-blur-md transition-colors hover:border-primary @min-[420px]:flex-nowrap @min-[420px]:items-center @min-[420px]:gap-4">
+			class="group flex h-full w-full flex-wrap gap-3 rounded-xl border border-border-default bg-surface-overlay/70 p-2 backdrop-blur-md transition-colors hover:border-primary @min-[420px]:flex-nowrap @min-[420px]:items-center @min-[420px]:gap-4">
 			<div class="w-full min-w-0 @min-[420px]:w-auto @min-[420px]:shrink-0">
 				<div
 					v-if="isEmpty"
 					class="grid w-full grid-cols-4 @min-[420px]:flex @min-[420px]:w-auto"
 					aria-hidden="true">
 					<div
-						class="flex aspect-2/3 min-w-0 items-center justify-center overflow-hidden rounded-[4px] bg-surface-poster @min-[420px]:w-14 @min-[420px]:shrink-0 @min-[420px]:lg:w-16">
+						class="flex aspect-2/3 min-w-0 items-center justify-center overflow-hidden rounded bg-surface-poster @min-[420px]:w-14 @min-[420px]:shrink-0 @min-[420px]:lg:w-16">
 						<UIcon name="i-heroicons-film-20-solid" class="size-8 text-fg-muted opacity-60 md:size-10" />
 					</div>
 				</div>
@@ -77,7 +77,7 @@ const arrowButtonUi = {
 					<div
 						v-for="movie in previewPosters"
 						:key="`${defaultMediaType(movie.mediaType)}-${movie.id}`"
-						class="relative aspect-2/3 min-w-0 overflow-hidden rounded-[4px] bg-surface-poster @min-[420px]:w-14 @min-[420px]:shrink-0 @min-[420px]:lg:w-16">
+						class="relative aspect-2/3 min-w-0 overflow-hidden rounded bg-surface-poster @min-[420px]:w-14 @min-[420px]:shrink-0 @min-[420px]:lg:w-16">
 						<img
 							:src="`${POSTER_SUGGESTION_IMAGE_URL}${movie.poster}`"
 							:alt="''"

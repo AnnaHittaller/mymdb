@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { useCurrentUser } from "vuefire";
 import { BACKDROP_COMPACT_IMAGE_URL, BACKDROP_IMAGE_URL, POSTER_IMAGE_URL } from "~/constants/movie";
-import type { MediaType } from "~/types/catalog";
-import type { TrendingItem } from "~/types/catalog";
+import type { MediaType, TrendingItem } from "~/types/catalog";
+
 import { catalogDetailPath } from "~/utils/catalogPath";
-import { defaultMediaType } from "~/utils/catalogKey";
+import { defaultMediaType, catalogKey } from "~/utils/catalogKey";
 import { trendingItemYearLabel } from "~/utils/catalogDisplay";
 import { formatMovieRating } from "~/utils/formatMovieRating";
-import { catalogKey } from "~/utils/catalogKey";
+
 import { localizeTmdbGenreNames } from "~/domain/locale/tmdbGenreLabels";
 
 const { locale } = useI18n();
@@ -122,12 +122,12 @@ async function onWatchTrailer(item: TrendingItem) {
 			:ui="{
 				container: 'items-stretch',
 				item: 'flex basis-full',
-				viewport: 'min-h-[390px] overflow-hidden rounded-[12px] [transform:translateZ(0)]',
+				viewport: 'min-h-[390px] overflow-hidden rounded-xl [transform:translateZ(0)]',
 				prev: `start-4 top-1/2 -translate-y-1/2 sm:start-4 @max-[447px]:start-1/2 @max-[447px]:end-auto @max-[447px]:top-auto @max-[447px]:bottom-4 @max-[447px]:size-10 @max-[447px]:translate-x-[calc(-100%-12px)] @max-[447px]:translate-y-0 ${heroArrowSlotClass}`,
 				next: `end-4 top-1/2 -translate-y-1/2 sm:end-4 @max-[447px]:end-auto @max-[447px]:start-1/2 @max-[447px]:top-auto @max-[447px]:bottom-4 @max-[447px]:size-10 @max-[447px]:translate-x-[12px] @max-[447px]:translate-y-0 ${heroArrowSlotClass}`,
 			}">
 			<div
-				class="relative flex h-full min-h-[390px] w-full flex-1 items-center justify-center px-6 py-16 @min-[400px]:py-[4.5rem] @max-[447px]:py-[4.75rem]">
+				class="relative flex h-full min-h-[390px] w-full flex-1 items-center justify-center px-6 py-16 @min-[400px]:py-18 @max-[447px]:py-19">
 				<img
 					v-if="item.backdrop"
 					:src="`${BACKDROP_IMAGE_URL}${item.backdrop}`"
@@ -142,12 +142,12 @@ async function onWatchTrailer(item: TrendingItem) {
 					class="absolute inset-0 h-full w-full object-cover">
 				<div class="@container relative z-10 flex w-full justify-center">
 					<div
-						class="relative flex h-fit w-full min-h-0 flex-col items-center gap-4 rounded-[12px] border border-border-default bg-surface-overlay/70 p-4 backdrop-blur-md @min-[300px]:@max-[399px]:grid @min-[300px]:@max-[399px]:w-full @min-[300px]:@max-[399px]:grid-cols-[8.5rem_1fr] @min-[300px]:@max-[399px]:items-start @min-[300px]:@max-[399px]:gap-x-4 @min-[300px]:@max-[399px]:gap-y-2 @min-[400px]:w-[min(100%,680px,max(400px,72%))] @min-[400px]:flex-row @min-[400px]:items-stretch"
+						class="relative flex h-fit w-full min-h-0 flex-col items-center gap-4 rounded-xl border border-border-default bg-surface-overlay/70 p-4 backdrop-blur-md @min-[300px]:@max-[399px]:grid @min-[300px]:@max-[399px]:w-full @min-[300px]:@max-[399px]:grid-cols-[8.5rem_1fr] @min-[300px]:@max-[399px]:items-start @min-[300px]:@max-[399px]:gap-x-4 @min-[300px]:@max-[399px]:gap-y-2 @min-[400px]:w-[min(100%,680px,max(400px,72%))] @min-[400px]:flex-row @min-[400px]:items-stretch"
 						:class="user ? 'cursor-pointer' : undefined">
 						<NuxtLink
 							v-if="user"
 							:to="catalogDetailPath(item.id, itemMediaType(item))"
-							class="absolute inset-0 z-0 rounded-[12px]"
+							class="absolute inset-0 z-0 rounded-xl"
 							:aria-label="item.title" />
 						<div
 							class="pointer-events-none relative z-[1] flex min-h-0 w-[8.5rem] shrink-0 self-center overflow-hidden rounded-lg @min-[300px]:@max-[399px]:col-start-1 @min-[300px]:@max-[399px]:row-start-1 @min-[300px]:@max-[399px]:self-start @min-[400px]:w-[10rem] @min-[400px]:max-h-full @min-[400px]:self-stretch">
@@ -160,7 +160,7 @@ async function onWatchTrailer(item: TrendingItem) {
 								fetchpriority="low"
 								loading="lazy"
 								decoding="async"
-								class="aspect-[2/3] h-auto w-full rounded-lg object-cover @min-[400px]:aspect-auto @min-[400px]:h-full @min-[400px]:max-h-full @min-[400px]:min-h-0">
+								class="aspect-2/3 h-auto w-full rounded-lg object-cover @min-[400px]:aspect-auto @min-[400px]:h-full @min-[400px]:max-h-full @min-[400px]:min-h-0">
 						</div>
 						<div
 							class="flex min-h-0 min-w-0 flex-1 flex-col gap-2 text-fg-default @min-[300px]:@max-[399px]:contents">
@@ -181,7 +181,7 @@ async function onWatchTrailer(item: TrendingItem) {
 							</div>
 							<div
 								class="flex flex-col gap-2 @min-[300px]:@max-[399px]:col-span-2 @min-[300px]:@max-[399px]:row-start-2">
-								<p class="pointer-events-none line-clamp-3 min-h-[4.5rem] text-base leading-7">
+								<p class="pointer-events-none line-clamp-3 min-h-18 text-base leading-7">
 									{{ item.overview }}
 								</p>
 								<div class="relative z-10 flex flex-col gap-2 pointer-events-auto">

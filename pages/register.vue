@@ -19,8 +19,9 @@
                     v-model="state.password" :placeholder="$t('auth.password')" size="lg"
                     :ui="{ base: 'text-lg placeholder:italic' }" :type="inputType">
                     <template #trailing>
-                        <UIcon :name="inputType === 'password' ? 'i-heroicons-lock-closed' : 'i-heroicons-lock-open'"
-                            @click="togglePasswordVisibility" class="cursor-pointer text-xl text-fg-muted" />
+                        <UIcon
+:name="inputType === 'password' ? 'i-heroicons-lock-closed' : 'i-heroicons-lock-open'"
+                            class="cursor-pointer text-xl text-fg-muted" @click="togglePasswordVisibility" />
                     </template>
                 </UInput>
             </UFormField>
@@ -30,7 +31,7 @@
                     {{ $t('auth.createAccount') }}
                 </UButton>
                 <USeparator :label="$t('common.or')" class="py-4" orientation="horizontal" />
-                <UButton type="button" class="text-lg" :loading="state.loading" @click="signUpWithGoogle" block>
+                <UButton type="button" class="text-lg" :loading="state.loading" block @click="signUpWithGoogle">
                     {{ $t('auth.signUpWithGoogle') }}
                 </UButton>
                 <div class="flex items-center gap-2 max-[300px]:flex-col pt-4">

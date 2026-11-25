@@ -35,7 +35,7 @@ async function registerAndLandHome(
 }
 
 test.describe("search page", () => {
-	test.beforeEach(({}, testInfo) => {
+	test.beforeEach((_fixtures, testInfo) => {
 		testInfo.skip(
 			!process.env.NUXT_API_BEARER_TOKEN,
 			"Set TMDB vars in .env (NUXT_API_BEARER_TOKEN, etc.) for movie search.",

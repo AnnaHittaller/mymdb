@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { DetailCollection } from "~/types/detailCollection";
 
-const props = defineProps<{
+defineProps<{
 	collection: DetailCollection;
 	currentMovieId: string;
 }>();

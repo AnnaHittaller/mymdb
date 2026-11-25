@@ -1,6 +1,6 @@
 import { doc, getDoc, setDoc, type Firestore } from "firebase/firestore";
 import type { User } from "firebase/auth";
-import type { User as AppUser } from "~/types/user";
+import type { UserDocumentData } from "~/domain/user-document/types";
 import { DEFAULT_CATALOG_PREFS } from "~/domain/user-document/catalogPrefs";
 import { DEFAULT_TRIGGER_WARNING_PREFS } from "~/domain/user-document/triggerWarningPrefs";
 import { defaultSystemLists } from "~/domain/user-document/migrateV2";
@@ -24,7 +24,7 @@ export async function waitForAuthToken(user: User) {
 export async function ensureUserProfile(
 	db: Firestore,
 	user: User,
-	profile: Pick<AppUser, "username" | "email"> & { theme?: string },
+	profile: Pick<UserDocumentData, "username" | "email"> & { theme?: string },
 ) {
 	await waitForAuthToken(user);
 	const ref = doc(db, "users", user.uid);
@@ -42,5 +42,5 @@ export async function ensureUserProfile(
 		schemaVersion: SCHEMA_VERSION_V2,
 		lists: defaultSystemLists(),
 		movies: [],
-	} satisfies AppUser);
+	} satisfies UserDocumentData);
 }

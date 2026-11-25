@@ -38,7 +38,7 @@ export default defineEventHandler(async (event) => {
 		} satisfies Awaited<ReturnType<typeof loadContentWarningsForTitle>>
 	}
 
-	let severityLevelsByTopicId = new Map<number, string[]>()
+	let severityLevelsByTopicId: Map<number, string[]>
 	try {
 		const { topics } = await fetchDtdTopicsCatalog()
 		severityLevelsByTopicId = new Map(topics.map((topic) => [topic.id, topic.severityLevels ?? []]))

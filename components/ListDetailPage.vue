@@ -261,7 +261,7 @@ function onClearFilters() {
 				</template>
 			</USelectMenu>
 			<div
-				class="flex min-h-11 w-full min-w-0 items-center justify-between gap-3 rounded-[8px] border border-border-default bg-surface-inset px-3 py-2">
+				class="flex min-h-11 w-full min-w-0 items-center justify-between gap-3 rounded-lg border border-border-default bg-surface-inset px-3 py-2">
 				<span class="text-base font-medium text-fg-default">{{ $t("lists.bestRatingFirst") }}</span>
 				<USwitch
 					v-model="filterState.sortByBestRating"

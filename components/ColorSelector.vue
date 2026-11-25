@@ -23,7 +23,7 @@ const updateColor = async (color: string) => {
 						:value="color.value"
 						:checked="color.value === theme"
 						class="hidden"
-						@change="updateColor(color.value)" />
+						@change="updateColor(color.value)" >
 					<UBadge
 						color="neutral"
 						variant="solid"

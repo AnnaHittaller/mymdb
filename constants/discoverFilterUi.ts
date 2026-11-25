@@ -4,7 +4,7 @@
  */
 
 export const discoverFilterTrigger =
-	"group discover-filter-control rounded-[8px] text-base min-h-11";
+	"group discover-filter-control rounded-lg text-base min-h-11";
 
 export const discoverMenuSlots = {
 	content:

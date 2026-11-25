@@ -19,7 +19,10 @@ function stringPaths(value: JsonTree, prefix: string[] = []): string[] {
 		return value.flatMap((entry, index) => stringPaths(entry, [...prefix, String(index)]))
 	}
 	if (value && typeof value === "object") {
-		return Object.keys(value).flatMap((key) => stringPaths(value[key], [...prefix, key]))
+		return Object.keys(value).flatMap((key) => {
+			const child = value[key]
+			return child === undefined ? [] : stringPaths(child, [...prefix, key])
+		})
 	}
 	return []
 }
@@ -31,7 +34,11 @@ function getAtPath(tree: JsonTree, dotPath: string): string | undefined {
 		if (typeof current !== "object" || current === null || Array.isArray(current)) {
 			return undefined
 		}
-		current = current[part]
+		const next = current[part]
+		if (next === undefined) {
+			return undefined
+		}
+		current = next
 	}
 	return typeof current === "string" ? current : undefined
 }

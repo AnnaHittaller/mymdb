@@ -124,7 +124,7 @@ useSeoMeta({
 		<USkeleton class="h-8 w-48" />
 		<USkeleton class="h-5 w-72 max-w-full" />
 		<div class="movie-grid">
-			<USkeleton v-for="n in 6" :key="n" class="aspect-2/3 w-full rounded-[12px]" />
+			<USkeleton v-for="n in 6" :key="n" class="aspect-2/3 w-full rounded-xl" />
 		</div>
 	</div>
 	<div v-else-if="snapshot" class="min-w-0 max-w-full">
@@ -140,7 +140,7 @@ useSeoMeta({
 
 		<div
 			v-if="user && snapshot.items.length > 0"
-			class="mb-8 flex flex-wrap items-center gap-3 rounded-[8px] border border-border-default bg-surface-inset p-4">
+			class="mb-8 flex flex-wrap items-center gap-3 rounded-lg border border-border-default bg-surface-inset p-4">
 			<p class="min-w-0 flex-1 text-base text-fg-default">
 				{{ $t('lists.importSignedInHint') }}
 			</p>

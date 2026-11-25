@@ -40,7 +40,7 @@ export function appLocaleToIso639(locale: AppLocale | string): string {
 	return normalizeAppLocale(locale)
 }
 
-export function tmdbLanguageToIso639(tmdbLanguage: string): string {
+export function tmdbLanguageToIso639(tmdbLanguage: string): AppLocale {
 	const base = tmdbLanguage.split("-")[0] ?? DEFAULT_APP_LOCALE
 	return isAppLocale(base) ? base : DEFAULT_APP_LOCALE
 }

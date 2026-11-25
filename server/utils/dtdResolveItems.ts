@@ -1,10 +1,10 @@
 import { dtdItemTypeForMedia } from "~/constants/dtd"
 import type { MediaType } from "~/types/catalog"
-import type { DtdItemSearchResult } from "~/types/dtd"
+import type { DtdItemSearchResult, DtdTopicItemStat } from "~/types/dtd"
 import { fetchTmdbMovie } from "./tmdbMovie"
 import { fetchTmdbTv } from "./tmdbTv"
 import { fetchDtdItemDetail, resolveDtdItemIdByTmdb, searchDtdItemsByQuery } from "./dtdClient"
-import type { DtdTopicItemStat } from "~/types/dtd"
+
 import { mergeTopicItemStats } from "~/domain/content-warnings/mergeTopicItemStats"
 
 function yearFromDate(value: string | null | undefined): number | null {

@@ -20,6 +20,7 @@ const props = withDefaults(
 		disabled: false,
 		block: false,
 		size: "md",
+		ui: undefined,
 	},
 );
 

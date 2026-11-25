@@ -4,7 +4,6 @@ import { trendingLeadingGenre } from "./trendingLeadingGenre";
 
 function item(overrides: Partial<TrendingItem> & Pick<TrendingItem, "id">): TrendingItem {
 	return {
-		id: overrides.id,
 		mediaType: "movie",
 		title: `Title ${overrides.id}`,
 		poster: null,

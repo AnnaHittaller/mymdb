@@ -1,5 +1,5 @@
-import type { UserList } from "../../types/list";
-import type { ListMembership } from "../../types/list";
+import type { UserList, ListMembership } from "../../types/list";
+
 import type { UserMovie } from "../../types/movie";
 import {
 	LEGACY_FAVORITES_LIST_ID,

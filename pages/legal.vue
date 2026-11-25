@@ -165,7 +165,7 @@ const sections = computed(() => [
 				target="_blank"
 				rel="noopener noreferrer"
 				class="inline-block">
-				<img src="/tmdb-logo.svg" alt="TMDB" class="h-5 w-auto" />
+				<img src="/tmdb-logo.svg" alt="TMDB" class="h-5 w-auto" >
 			</a>
 			<p>{{ $t('legal.attributionFirebase') }}</p>
 			<p>{{ $t('legal.attributionDtd') }}</p>

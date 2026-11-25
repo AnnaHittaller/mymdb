@@ -1,4 +1,5 @@
 <script setup lang="ts">
+/* eslint-disable vue/no-v-html -- bundled Iconify SVG markup, not user content */
 import memeIcons from "@iconify-json/streamline-memes/icons.json";
 import { getIconData, iconToHTML, iconToSVG } from "@iconify/utils";
 

@@ -15,7 +15,7 @@ const { matches, showMatches } = useTitleWatchAvailability(
 )
 
 const badgeClass =
-	"inline-flex size-[1.875rem] shrink-0 items-center justify-center overflow-hidden rounded-md border border-border-default bg-surface-inset md:size-9"
+	"inline-flex size-7.5 shrink-0 items-center justify-center overflow-hidden rounded-md border border-border-default bg-surface-inset md:size-9"
 </script>
 
 <template>
