@@ -1,4 +1,5 @@
 <script setup>
+import { pwaInfo } from 'virtual:pwa-info'
 
 const userDocument = provideUserDocument()
 useLocaleProfileSync(userDocument)
@@ -14,6 +15,13 @@ useHead({
     meta: [
         { name: 'description', content: () => t('meta.description') },
     ],
+    link: pwaInfo?.webManifest
+        ? [{
+            rel: 'manifest',
+            href: pwaInfo.webManifest.href,
+            ...(pwaInfo.webManifest.useCredentials ? { crossorigin: 'use-credentials' } : {}),
+        }]
+        : [],
 })
 
 // Start trending with the session. server: false so other pages are not held for this request.
@@ -21,6 +29,12 @@ useTrendingHero({ lazy: true, server: false })
 
 usePwaUpdate()
 useOfflineReady()
+useComputedStyle(userDocument)
+
+const overlaysReady = ref(false)
+onMounted(() => {
+    overlaysReady.value = true
+})
 
 useHead({
     bodyAttrs: {
@@ -35,13 +49,12 @@ useHead({
     <UApp
         :locale="uiLocale"
         :scroll-body="false"
-        :toaster="{ duration: 5000, progress: true, expand: false }">
-        <NuxtPwaManifest />
-        <AppComputedStyle />
-       <!-- <NuxtLoadingIndicator color="var(--color-accent)" /> -->
-        <PwaInstallPromptModal />
-        <NuxtLayout>
-            <NuxtPage />
-        </NuxtLayout>
+        :toaster="null">
+        <div class="contents">
+            <NuxtLayout>
+                <NuxtPage />
+            </NuxtLayout>
+            <AppOverlays v-if="overlaysReady" />
+        </div>
     </UApp>
 </template>

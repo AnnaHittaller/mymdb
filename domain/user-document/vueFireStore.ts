@@ -1,4 +1,4 @@
-import { doc, runTransaction, type Firestore } from "firebase/firestore";
+import { doc, runTransaction, type DocumentData, type Firestore, type UpdateData } from "firebase/firestore";
 import { watch, type Ref } from "vue";
 import type { UserList, ListMembership } from "../../types/list";
 
@@ -10,6 +10,11 @@ import { SCHEMA_VERSION_V2 } from "./listConstants";
 import { DEFAULT_CATALOG_PREFS, normalizeCatalogPrefs } from "./catalogPrefs";
 import { DEFAULT_TRIGGER_WARNING_PREFS, normalizeTriggerWarningPrefs } from "./triggerWarningPrefs";
 import { DEFAULT_APP_LOCALE, normalizeAppLocale } from "../locale/appLocale";
+import {
+	LIBRARY_REWRITE_REFUSED,
+	metadataOnlyPatch,
+	savedMoviesWereDropped,
+} from "./libraryWriteGuard";
 import type { UserDocumentData, UserDocumentStore } from "./types";
 
 function storedMediaType(value: unknown): MediaType | undefined {
@@ -190,8 +195,21 @@ export function createVueFireUserDocumentStore(
 			const ref = doc(db, "users", uid);
 			await runTransaction(db, async (transaction) => {
 				const snap = await transaction.get(ref);
-				const latest = snap.exists() ? toUserDocument(snap.data(), uid) : null;
+				const raw = snap.exists() ? snap.data() : null;
+				const latest = raw ? toUserDocument(raw, uid) : null;
+				if (savedMoviesWereDropped(raw, latest?.movies.length ?? 0)) {
+					throw new Error(LIBRARY_REWRITE_REFUSED);
+				}
 				const next = migrateUserDocumentV2(update(latest));
+				if (latest) {
+					const patch = metadataOnlyPatch(serialize(latest), serialize(next));
+					if (patch) {
+						if (Object.keys(patch).length > 0) {
+							transaction.update(ref, patch as UpdateData<DocumentData>);
+						}
+						return;
+					}
+				}
 				transaction.set(ref, serialize(next), { merge: true });
 			});
 		},
