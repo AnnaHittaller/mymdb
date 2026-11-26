@@ -54,7 +54,7 @@ const emit = defineEmits<{
 const { locale } = useI18n();
 
 const user = useCurrentUser();
-const { isOnAnyList, isInWatchNext, setWatchNext } = useUserDocument();
+const { isOnAnyList, isInWatchNext, isSeen, setWatchNext, setSeen } = useUserDocument();
 const { notifyListError } = useListCapToast();
 const { shareCatalogTitle } = useCatalogShare();
 
@@ -131,6 +131,7 @@ const moviePayload = computed(() => {
 
 const onAnyList = computed(() => isOnAnyList(movieId.value, resolvedMediaType.value));
 const inWatchNext = computed(() => isInWatchNext(movieId.value, resolvedMediaType.value));
+const seen = computed(() => isSeen(movieId.value, resolvedMediaType.value));
 
 const bookmarkClass = computed(() =>
 	onAnyList.value
@@ -144,9 +145,23 @@ const watchNextClass = computed(() =>
 		: "text-fg-subtle hover:text-primary",
 );
 
+const seenClass = computed(() =>
+	seen.value
+		? "text-primary hover:text-primary/75"
+		: "text-fg-subtle hover:text-primary",
+);
+
 async function toggleWatchNext() {
 	try {
 		await setWatchNext(moviePayload.value, !inWatchNext.value);
+	} catch (error) {
+		notifyListError(error);
+	}
+}
+
+async function toggleSeen() {
+	try {
+		await setSeen(moviePayload.value, !seen.value);
 	} catch (error) {
 		notifyListError(error);
 	}
@@ -214,6 +229,19 @@ async function onShare() {
 						@click="toggleWatchNext">
 						<UIcon
 							:name="inWatchNext ? 'i-heroicons-play-circle-solid' : 'i-heroicons-play-circle'"
+							class="size-6" />
+					</button>
+				</MovieCardIconTooltip>
+				<MovieCardIconTooltip
+					:text="seen ? $t('detail.unmarkSeen') : $t('detail.markSeen')">
+					<button
+						type="button"
+						class="flex h-6 cursor-pointer items-center leading-none transition-colors duration-200"
+						:class="seenClass"
+						:aria-label="seen ? $t('detail.unmarkSeen') : $t('detail.markSeen')"
+						@click="toggleSeen">
+						<UIcon
+							:name="seen ? 'i-heroicons-check-badge-solid' : 'i-heroicons-check-badge'"
 							class="size-6" />
 					</button>
 				</MovieCardIconTooltip>

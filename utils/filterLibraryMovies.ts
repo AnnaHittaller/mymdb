@@ -1,6 +1,6 @@
 import type { MediaType } from "../types/catalog";
 import type { UserMovie } from "../types/movie";
-import { defaultMediaType } from "./catalogKey";
+import { catalogKey, defaultMediaType } from "./catalogKey";
 
 export type LibraryMediaFilter = "all" | MediaType;
 
@@ -9,6 +9,7 @@ export type LibraryListFilterState = {
 	media: LibraryMediaFilter;
 	genreNames: string[];
 	sortByBestRating: boolean;
+	hideSeen: boolean;
 };
 
 export const defaultLibraryListFilterState = (): LibraryListFilterState => ({
@@ -16,6 +17,7 @@ export const defaultLibraryListFilterState = (): LibraryListFilterState => ({
 	media: "all",
 	genreNames: [],
 	sortByBestRating: false,
+	hideSeen: false,
 });
 
 function titleMatches(movie: UserMovie, term: string): boolean {
@@ -42,13 +44,16 @@ function sortByRatingDesc(movies: UserMovie[]): UserMovie[] {
 export function filterLibraryMovies(
 	movies: UserMovie[],
 	state: LibraryListFilterState,
+	seenKeys: readonly string[] = [],
 ): UserMovie[] {
 	const term = state.titleQuery.trim().toLowerCase();
+	const seen = state.hideSeen ? new Set(seenKeys) : null;
 	const filtered = movies.filter(
 		(movie) =>
 			titleMatches(movie, term)
 			&& mediaMatches(movie, state.media)
-			&& genresMatch(movie, state.genreNames),
+			&& genresMatch(movie, state.genreNames)
+			&& (!seen || !seen.has(catalogKey(movie.id, movie.mediaType))),
 	);
 	if (!state.sortByBestRating) {
 		return filtered;
@@ -61,6 +66,7 @@ export function libraryListFiltersActive(state: LibraryListFilterState): boolean
 		state.titleQuery.trim().length > 0
 		|| state.media !== "all"
 		|| state.genreNames.length > 0
+		|| state.hideSeen
 	);
 }
 

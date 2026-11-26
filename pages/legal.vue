@@ -73,6 +73,7 @@ const sections = computed(() => [
 			<ul class="list-disc space-y-1 pl-5 text-fg-muted">
 				<li>{{ $t('legal.privacyStoresEmail') }}</li>
 				<li>{{ $t('legal.privacyStoresLists') }}</li>
+				<li>{{ $t('legal.privacyStoresSeen') }}</li>
 				<li>{{ $t('legal.privacyStoresPrefs') }}</li>
 				<li>{{ $t('legal.privacyProcessorsDtd') }}</li>
 				<li>{{ $t('legal.privacyStoresSession') }}</li>

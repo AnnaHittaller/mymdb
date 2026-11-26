@@ -15,11 +15,12 @@ const props = defineProps<{
 
 const { t, locale } = useI18n();
 
-const { moviesInList, renameList, deleteList, removeFromList } = useUserDocument();
+const { moviesInList, renameList, deleteList, removeFromList, seenKeys } = useUserDocument();
 const router = useRouter();
 const { isOffline } = useOfflineReady();
 
 const filterMenuControl = { highlightOnHover: true };
+const filterSwitchUi = { base: "cursor-pointer" };
 const filterFieldClass = "w-full min-w-0";
 const listFilterGridClass
 	= "grid w-full min-w-0 gap-4 [grid-template-columns:repeat(auto-fit,minmax(min(100%,11rem),1fr))]";
@@ -37,6 +38,7 @@ const shareOpen = ref(false);
 const listMovies = computed(() => moviesInList(props.list.id));
 const { state: filterState, filteredMovies, filtersActive, clearFilters } = useLibraryListFilters(
 	listMovies,
+	seenKeys,
 );
 
 const searchTerm = ref("");
@@ -112,6 +114,13 @@ const filterChips = computed<FilterChip[]>(() => {
 			removeLabel: t("lists.removeGenre", { name }),
 		});
 	}
+	if (filterState.hideSeen) {
+		chips.push({
+			id: "hide-seen",
+			label: t("lists.filterChipHideSeen"),
+			removeLabel: t("lists.clearHideSeen"),
+		});
+	}
 	return chips;
 });
 
@@ -168,6 +177,10 @@ function removeFilterChip(chipId: string) {
 	}
 	if (chipId === "media") {
 		filterState.media = "all";
+		return;
+	}
+	if (chipId === "hide-seen") {
+		filterState.hideSeen = false;
 		return;
 	}
 	if (chipId.startsWith("genre-")) {
@@ -265,7 +278,16 @@ function onClearFilters() {
 				<span class="text-base font-medium text-fg-default">{{ $t("lists.bestRatingFirst") }}</span>
 				<USwitch
 					v-model="filterState.sortByBestRating"
+					:ui="filterSwitchUi"
 					:aria-label="$t('lists.sortByRating')" />
+			</div>
+			<div
+				class="flex min-h-11 w-full min-w-0 items-center justify-between gap-3 rounded-lg border border-border-default bg-surface-inset px-3 py-2">
+				<span class="text-base font-medium text-fg-default">{{ $t("lists.hideSeen") }}</span>
+				<USwitch
+					v-model="filterState.hideSeen"
+					:ui="filterSwitchUi"
+					:aria-label="$t('lists.hideSeenAria')" />
 			</div>
 		</div>
 		<div v-if="filtersActive" class="mb-6 flex flex-wrap items-center gap-2">

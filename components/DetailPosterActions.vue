@@ -9,7 +9,7 @@ const { t } = useI18n();
 
 const route = useRoute();
 const user = useCurrentUser();
-const { isInWatchNext, isOnAnyList, setWatchNext } = useUserDocument();
+const { isInWatchNext, isOnAnyList, isSeen, setWatchNext, setSeen } = useUserDocument();
 const { notifyListError } = useListCapToast();
 const { shareCatalogTitle } = useCatalogShare();
 
@@ -28,6 +28,16 @@ const inWatchNext = computed(() => {
 
 const watchNextLabel = computed(() =>
 	inWatchNext.value ? t("detail.removeWatchNext") : t("detail.addWatchNext"),
+);
+
+const seen = computed(() => {
+	const payload = props.payload;
+	if (!payload) return false;
+	return isSeen(payload.id, payload.mediaType);
+});
+
+const seenLabel = computed(() =>
+	seen.value ? t("detail.unmarkSeen") : t("detail.markSeen"),
 );
 
 const onAnyList = computed(() => {
@@ -60,11 +70,30 @@ const watchNextButtonUi = computed(() => {
 	};
 });
 
+const seenButtonUi = computed(() => {
+	if (!seen.value) return detailActionUi;
+	return {
+		...detailActionUi,
+		base: activeIconButtonUi,
+		leadingIcon: "!size-6 text-primary",
+	};
+});
+
 async function toggleWatchNext() {
 	const payload = props.payload;
 	if (!payload) return;
 	try {
 		await setWatchNext(payload, !inWatchNext.value);
+	} catch (error) {
+		notifyListError(error);
+	}
+}
+
+async function toggleSeen() {
+	const payload = props.payload;
+	if (!payload) return;
+	try {
+		await setSeen(payload, !seen.value);
 	} catch (error) {
 		notifyListError(error);
 	}
@@ -132,6 +161,30 @@ async function onShare() {
 					:aria-label="watchNextLabel"
 					:disabled="!payload"
 					@click="toggleWatchNext" />
+			</MovieCardIconTooltip>
+
+			<MovieCardIconTooltip v-if="!user" :text="$t('detail.signInSeen')">
+				<UButton
+					color="custom"
+					variant="iconbutton"
+					size="icon"
+					square
+					:ui="detailActionUi"
+					icon="i-heroicons-check-badge"
+					:aria-label="$t('detail.signInSeen')"
+					:to="loginTo" />
+			</MovieCardIconTooltip>
+			<MovieCardIconTooltip v-else :text="seenLabel">
+				<UButton
+					color="custom"
+					variant="iconbutton"
+					size="icon"
+					square
+					:ui="seenButtonUi"
+					:icon="seen ? 'i-heroicons-check-badge-solid' : 'i-heroicons-check-badge'"
+					:aria-label="seenLabel"
+					:disabled="!payload"
+					@click="toggleSeen" />
 			</MovieCardIconTooltip>
 
 			<MovieCardIconTooltip :text="$t('common.share')">
