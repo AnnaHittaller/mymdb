@@ -121,6 +121,48 @@ describe("user document", () => {
 		expect(document.movies()).toEqual([]);
 	});
 
+	it("marks a title seen without adding it to a list", async () => {
+		const document = createUserDocument(createMemoryUserDocumentStore(user()));
+		const listsBefore = document.lists();
+
+		await document.setSeen(payload("550"), true);
+
+		expect(document.isSeen("550")).toBe(true);
+		expect(document.seenKeys()).toEqual(["movie:550"]);
+		expect(document.movies()).toEqual([]);
+		expect(document.lists()).toEqual(listsBefore);
+		expect(document.isOnAnyList("550")).toBe(false);
+
+		await document.setSeen(payload("550"), false);
+
+		expect(document.isSeen("550")).toBe(false);
+		expect(document.seenKeys()).toEqual([]);
+		expect(document.movies()).toEqual([]);
+	});
+
+	it("keeps a seen mark when the title leaves its last list", async () => {
+		const document = createUserDocument(createMemoryUserDocumentStore(user()));
+
+		await document.setSeen(payload("550"), true);
+		await document.setMyMovies(payload("550"), true);
+		await document.setMyMovies(payload("550"), false);
+
+		expect(document.movies()).toEqual([]);
+		expect(document.isSeen("550")).toBe(true);
+		expect(document.isInMyMovies("550")).toBe(false);
+	});
+
+	it("distinguishes seen movie and tv ids", async () => {
+		const document = createUserDocument(createMemoryUserDocumentStore(user()));
+
+		await document.setSeen(payload("42"), true);
+		await document.setSeen({ ...payload("42"), mediaType: "tv" }, true);
+
+		expect(document.isSeen("42", "movie")).toBe(true);
+		expect(document.isSeen("42", "tv")).toBe(true);
+		expect(document.seenKeys()).toEqual(["movie:42", "tv:42"]);
+	});
+
 	it("toggles watch next via setWatchNext", async () => {
 		const document = createUserDocument(createMemoryUserDocumentStore(user()));
 

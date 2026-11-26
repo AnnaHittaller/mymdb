@@ -14,7 +14,9 @@ import {
 	LIBRARY_REWRITE_REFUSED,
 	metadataOnlyPatch,
 	savedMoviesWereDropped,
+	savedSeenKeysWereDropped,
 } from "./libraryWriteGuard";
+import { normalizeSeenKeys } from "./seenKeys";
 import type { UserDocumentData, UserDocumentStore } from "./types";
 
 function storedMediaType(value: unknown): MediaType | undefined {
@@ -118,6 +120,7 @@ export function toUserDocument(data: unknown, uid: string): UserDocumentData | n
 			: { ...DEFAULT_TRIGGER_WARNING_PREFS },
 		lists: lists ?? [],
 		movies,
+		seenKeys: normalizeSeenKeys(record.seenKeys),
 	};
 	return migrateUserDocumentV2(base);
 }
@@ -156,6 +159,7 @@ function serialize(document: UserDocumentData) {
 				seen: movie.seen,
 			};
 		}),
+		seenKeys: normalizeSeenKeys(migrated.seenKeys),
 	};
 }
 
@@ -198,6 +202,9 @@ export function createVueFireUserDocumentStore(
 				const raw = snap.exists() ? snap.data() : null;
 				const latest = raw ? toUserDocument(raw, uid) : null;
 				if (savedMoviesWereDropped(raw, latest?.movies.length ?? 0)) {
+					throw new Error(LIBRARY_REWRITE_REFUSED);
+				}
+				if (savedSeenKeysWereDropped(raw, latest?.seenKeys?.length ?? 0)) {
 					throw new Error(LIBRARY_REWRITE_REFUSED);
 				}
 				const next = migrateUserDocumentV2(update(latest));

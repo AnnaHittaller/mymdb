@@ -2,6 +2,7 @@ import type { MediaType } from "../../types/catalog";
 import type { UserList } from "../../types/list";
 import type { UserMovie } from "../../types/movie";
 import { catalogKey, defaultMediaType } from "../../utils/catalogKey";
+import { normalizeSeenKeys } from "./seenKeys";
 import { formatMovieRating } from "../../utils/formatMovieRating";
 import {
 	ListCapError,
@@ -289,6 +290,21 @@ export function createUserDocument(store: UserDocumentStore) {
 				(movie) =>
 					matchesEntry(movie, id, mediaType) && hasListMembership(movie, WATCH_NEXT_LIST_ID),
 			),
+		seenKeys: () => normalizeSeenKeys(snapshot?.seenKeys),
+		isSeen: (id: string, mediaType?: MediaType) =>
+			normalizeSeenKeys(snapshot?.seenKeys).includes(catalogKey(id, mediaType)),
+		setSeen: (payload: ToggleMoviePayload, seen: boolean) =>
+			store.transact((document) => {
+				const currentDoc = requireDocument(document);
+				const key = catalogKey(payload.id, payload.mediaType);
+				const keys = normalizeSeenKeys(currentDoc.seenKeys);
+				const already = keys.includes(key);
+				if (seen === already) {
+					return currentDoc;
+				}
+				const nextKeys = seen ? [...keys, key] : keys.filter((entry) => entry !== key);
+				return { ...currentDoc, seenKeys: normalizeSeenKeys(nextKeys) };
+			}),
 		toggleListMembership: (listId: string, payload: ToggleMoviePayload) =>
 			store.transact((document) => {
 				const currentDoc = requireDocument(document);

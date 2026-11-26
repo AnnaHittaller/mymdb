@@ -14,6 +14,8 @@ export type UserDocumentData = {
 	triggerWarningPrefs?: TriggerWarningPrefs;
 	lists: UserList[];
 	movies: UserMovie[];
+	/** Catalog keys (`movie:550`, `tv:1396`) marked seen. Not a list membership. */
+	seenKeys?: string[];
 };
 
 export type UserDocumentStore = {

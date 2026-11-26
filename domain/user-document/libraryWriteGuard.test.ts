@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { metadataOnlyPatch, savedMoviesWereDropped } from "./libraryWriteGuard";
+import { metadataOnlyPatch, savedMoviesWereDropped, savedSeenKeysWereDropped } from "./libraryWriteGuard";
 
 describe("savedMoviesWereDropped", () => {
 	it("allows a complete read", () => {
@@ -16,6 +16,28 @@ describe("savedMoviesWereDropped", () => {
 
 	it("refuses a movies field that is not an array", () => {
 		expect(savedMoviesWereDropped({ movies: { "1": { title: "Film" } } }, 0)).toBe(true);
+	});
+});
+
+describe("savedSeenKeysWereDropped", () => {
+	it("allows a missing field", () => {
+		expect(savedSeenKeysWereDropped({ movies: [] }, 0)).toBe(false);
+	});
+
+	it("allows a complete read of valid keys", () => {
+		expect(savedSeenKeysWereDropped({ seenKeys: ["movie:1", "tv:2", "nope"] }, 2)).toBe(false);
+	});
+
+	it("ignores duplicate keys", () => {
+		expect(savedSeenKeysWereDropped({ seenKeys: ["movie:1", "movie:1"] }, 1)).toBe(false);
+	});
+
+	it("refuses a read that dropped a valid key", () => {
+		expect(savedSeenKeysWereDropped({ seenKeys: ["movie:1", "tv:2"] }, 1)).toBe(true);
+	});
+
+	it("refuses a seenKeys field that is not an array", () => {
+		expect(savedSeenKeysWereDropped({ seenKeys: { "movie:1": true } }, 0)).toBe(true);
 	});
 });
 
@@ -38,5 +60,9 @@ describe("metadataOnlyPatch", () => {
 
 	it("returns null when movies changed so the caller writes the whole document", () => {
 		expect(metadataOnlyPatch(library, { ...library, movies: [] })).toBeNull();
+	});
+
+	it("returns null when seen keys changed so the caller writes the whole document", () => {
+		expect(metadataOnlyPatch(library, { ...library, seenKeys: ["movie:1"] })).toBeNull();
 	});
 });

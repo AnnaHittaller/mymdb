@@ -45,6 +45,7 @@ export async function ensureUserProfile(
 			schemaVersion: SCHEMA_VERSION_V2,
 			lists: defaultSystemLists(),
 			movies: [],
+			seenKeys: [],
 		} satisfies UserDocumentData);
 		return true;
 	});

@@ -14,6 +14,7 @@ import {
 import { DEFAULT_CATALOG_PREFS, normalizeCatalogPrefs } from "./catalogPrefs";
 import { DEFAULT_TRIGGER_WARNING_PREFS, normalizeTriggerWarningPrefs } from "./triggerWarningPrefs";
 import { DEFAULT_APP_LOCALE, normalizeAppLocale } from "../locale/appLocale";
+import { normalizeSeenKeys } from "./seenKeys";
 import type { UserDocumentData } from "./types";
 
 function toDate(value: unknown): Date {
@@ -183,6 +184,8 @@ export function migrateUserDocumentV2(doc: UserDocumentData): UserDocumentData {
 
 	const locale = normalizeAppLocale(doc.locale ?? DEFAULT_APP_LOCALE);
 
+	const seenKeys = normalizeSeenKeys(doc.seenKeys);
+
 	if (isV2Document({ ...doc, lists, movies })) {
 		return {
 			...doc,
@@ -192,6 +195,7 @@ export function migrateUserDocumentV2(doc: UserDocumentData): UserDocumentData {
 			triggerWarningPrefs,
 			lists,
 			movies,
+			seenKeys,
 		};
 	}
 
@@ -203,6 +207,7 @@ export function migrateUserDocumentV2(doc: UserDocumentData): UserDocumentData {
 		triggerWarningPrefs,
 		lists,
 		movies,
+		seenKeys,
 	};
 }
 

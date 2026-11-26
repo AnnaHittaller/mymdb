@@ -42,4 +42,20 @@ describe("toUserDocument", () => {
 			[MY_MOVIES_LIST_ID, WATCH_NEXT_LIST_ID].sort(),
 		);
 	});
+
+	it("keeps valid seen keys and drops the rest", () => {
+		const doc = toUserDocument(
+			{
+				uid: "user-1",
+				username: "anna",
+				email: "a@example.com",
+				theme: "emerald",
+				movies: [],
+				seenKeys: ["movie:550", "tv:1396", "movie:550", "later", 7],
+			},
+			"user-1",
+		);
+
+		expect(doc?.seenKeys).toEqual(["movie:550", "tv:1396"]);
+	});
 });

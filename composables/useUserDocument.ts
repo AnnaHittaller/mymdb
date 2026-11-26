@@ -39,6 +39,9 @@ type UserDocumentApi = {
 	removeFromList: (listId: string, id: string, mediaType?: MediaType) => Promise<void>;
 	setMyMovies: (payload: ToggleMoviePayload, add: boolean) => Promise<void>;
 	setWatchNext: (payload: ToggleMoviePayload, add: boolean) => Promise<void>;
+	seenKeys: ComputedRef<readonly string[]>;
+	isSeen: (id: string, mediaType?: MediaType) => boolean;
+	setSeen: (payload: ToggleMoviePayload, seen: boolean) => Promise<void>;
 	createList: (name: string) => Promise<void>;
 	renameList: (listId: string, name: string) => Promise<void>;
 	deleteList: (listId: string) => Promise<void>;
@@ -166,6 +169,15 @@ export function provideUserDocument() {
 			guardedWrite(() => document.removeFromList(listId, id, mediaType)),
 		setMyMovies: (payload, add) => guardedWrite(() => document.setMyMovies(payload, add)),
 		setWatchNext: (payload, add) => guardedWrite(() => document.setWatchNext(payload, add)),
+		seenKeys: computed(() => {
+			version.value;
+			return document.seenKeys();
+		}),
+		isSeen: (id: string, mediaType?: MediaType) => {
+			version.value;
+			return document.isSeen(id, mediaType);
+		},
+		setSeen: (payload, seen) => guardedWrite(() => document.setSeen(payload, seen)),
 		createList: (name) => guardedWrite(() => document.createList(name)),
 		renameList: (listId, name) => guardedWrite(() => document.renameList(listId, name)),
 		deleteList: (listId) => guardedWrite(() => document.deleteList(listId)),
