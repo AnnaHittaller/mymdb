@@ -184,6 +184,9 @@ export function provideUserDocument() {
 		setTheme: (theme) => guardedWrite(() => document.setTheme(theme)),
 		setLocale: (locale) => guardedWrite(() => document.setLocale(locale)),
 		refreshLibraryCatalog: async () => {
+			if (!import.meta.client) {
+				return;
+			}
 			const uid = user.value?.uid;
 			if (!uid || blockOfflineWrite()) {
 				return;
