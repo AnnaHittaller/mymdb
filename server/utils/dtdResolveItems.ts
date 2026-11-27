@@ -1,10 +1,10 @@
-import { dtdItemTypeForMedia } from "~/constants/dtd"
 import type { MediaType } from "~/types/catalog"
-import type { DtdItemSearchResult, DtdTopicItemStat } from "~/types/dtd"
+import type { DtdTopicItemStat } from "~/types/dtd"
 import { fetchTmdbMovie } from "./tmdbMovie"
 import { fetchTmdbTv } from "./tmdbTv"
 import { fetchDtdItemDetail, resolveDtdItemIdByTmdb, searchDtdItemsByQuery } from "./dtdClient"
 
+import { filterDtdItemCandidates } from "~/domain/content-warnings/filterDtdItemCandidates"
 import { mergeTopicItemStats } from "~/domain/content-warnings/mergeTopicItemStats"
 
 function yearFromDate(value: string | null | undefined): number | null {
@@ -35,27 +35,6 @@ export async function tmdbTitleAndReleaseYear(
 	}
 }
 
-function filterCandidates(
-	results: DtdItemSearchResult[],
-	media: MediaType,
-	tmdbId: string,
-	releaseYear: number | null,
-): DtdItemSearchResult[] {
-	const wantType = dtdItemTypeForMedia(media)
-	const numericTmdb = Number(tmdbId)
-	return (results ?? []).filter((entry) => {
-		if (entry.itemTypeName !== wantType) return false
-		if (releaseYear != null && entry.releaseYear != null && entry.releaseYear !== releaseYear) {
-			return false
-		}
-		// When the search is only by title, require a TMDB id match or matching year.
-		if (entry.tmdbId != null && Number.isFinite(numericTmdb) && entry.tmdbId === numericTmdb) {
-			return true
-		}
-		return releaseYear != null && entry.releaseYear === releaseYear
-	})
-}
-
 export async function resolveDtdItemIdsForTitle(
 	media: MediaType,
 	tmdbId: string,
@@ -81,7 +60,7 @@ export async function resolveDtdItemIdsForTitle(
 		for (const query of queries) {
 			try {
 				const results = await searchDtdItemsByQuery(query)
-				for (const entry of filterCandidates(results, media, tmdbId, releaseYear)) {
+				for (const entry of filterDtdItemCandidates(results, media, tmdbId, trimmedTitle, releaseYear)) {
 					ids.add(entry.id)
 				}
 			} catch {

@@ -62,6 +62,10 @@ export async function loadContentWarningsForTitle(
 		return { foundInDtd: false, dtdItemId: null, topics: [], yesCount: 0 }
 	}
 
+	if (mergedStats.length === 0) {
+		return { foundInDtd: false, dtdItemId: resolved.primaryDtdItemId, topics: [], yesCount: 0 }
+	}
+
 	const wanted = new Set(topicIds)
 	const stats = mergedStats.filter((stat) => wanted.has(stat.topicId))
 	const topics = stats.map((stat) =>

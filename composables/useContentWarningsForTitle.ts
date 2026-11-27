@@ -31,11 +31,24 @@ export function useContentWarningsForTitle(
 		},
 	)
 
-	const showSection = computed(() => {
-		if (!topicIds.value.length) return false
-		if (status.value === "pending") return false
-		return data.value?.foundInDtd === true
+	const hasTriggerPrefs = computed(() => topicIds.value.length > 0)
+
+	const contentWarningsLoading = computed(() => {
+		if (!hasTriggerPrefs.value) return false
+		if (status.value === "pending") return true
+		return status.value === "idle" && data.value === undefined
 	})
+
+	const contentWarningsReady = computed(
+		() => hasTriggerPrefs.value && !contentWarningsLoading.value && data.value?.foundInDtd === true,
+	)
+
+	const contentWarningsUnavailable = computed(
+		() =>
+			hasTriggerPrefs.value &&
+			!contentWarningsLoading.value &&
+			data.value?.foundInDtd !== true,
+	)
 
 	const hasConcern = computed(() => (data.value?.yesCount ?? 0) > 0)
 
@@ -45,14 +58,18 @@ export function useContentWarningsForTitle(
 		),
 	)
 
+	const showTvSeasonCheck = computed(
+		() => mediaTypeRef.value === "tv" && hasTriggerPrefs.value,
+	)
+
 	const canCheckTvSeasons = computed(
-		() => mediaTypeRef.value === "tv" && showSection.value && topicIds.value.length > 0,
+		() => showTvSeasonCheck.value && contentWarningsReady.value,
 	)
 
 	let warmInFlight: Promise<void> | null = null
 
 	function warmTvEpisodeRatings() {
-		if (!canCheckTvSeasons.value) return Promise.resolve()
+		if (!contentWarningsReady.value || mediaTypeRef.value !== "tv") return Promise.resolve()
 		if (warmInFlight) return warmInFlight
 
 		warmInFlight = $fetch<ContentWarningsTvSeasonResponse>("/api/content-warnings/tv-season", {
@@ -74,9 +91,13 @@ export function useContentWarningsForTitle(
 		data,
 		status,
 		topicIds,
-		showSection,
+		hasTriggerPrefs,
+		contentWarningsLoading,
+		contentWarningsReady,
+		contentWarningsUnavailable,
 		hasConcern,
 		concernTopics,
+		showTvSeasonCheck,
 		canCheckTvSeasons,
 		warmTvEpisodeRatings,
 	}

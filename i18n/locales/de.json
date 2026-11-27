@@ -304,6 +304,7 @@
   "contentWarnings": {
     "summaryWithCount": "Inhaltshinweise ({count})",
     "summaryAllClear": "Keine Trigger in deiner Liste",
+    "summaryNotInDtd": "Dieser Titel ist bei Does the Dog Die noch nicht gelistet",
     "attribution": "Bereitgestellt von DoesTheDogDie.com",
     "modalTitleAlert": "Inhaltshinweise zu deinen Triggern",
     "modalTitleClear": "Deine Trigger-Prüfung",

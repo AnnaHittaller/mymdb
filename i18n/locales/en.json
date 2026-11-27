@@ -304,6 +304,7 @@
   "contentWarnings": {
     "summaryWithCount": "Content notes ({count})",
     "summaryAllClear": "No triggers in your list",
+    "summaryNotInDtd": "This title isn't on Does the Dog Die yet",
     "attribution": "Powered by DoesTheDogDie.com",
     "modalTitleAlert": "Content notes for your triggers",
     "modalTitleClear": "Your trigger check",

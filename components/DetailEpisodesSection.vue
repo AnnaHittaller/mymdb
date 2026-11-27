@@ -19,8 +19,16 @@ const props = defineProps<{
 
 const { t } = useI18n();
 
-const { canCheckTvSeasons, hasConcern, topicIds, warmTvEpisodeRatings } =
-	useContentWarningsForTitle(() => props.showId, "tv");
+const {
+	showTvSeasonCheck,
+	contentWarningsLoading,
+	contentWarningsReady,
+	contentWarningsUnavailable,
+	canCheckTvSeasons,
+	hasConcern,
+	topicIds,
+	warmTvEpisodeRatings,
+} = useContentWarningsForTitle(() => props.showId, "tv");
 
 const seasonCheckCache = reactive(new Map<number, ContentWarningsTvSeasonResponse>());
 /** Bumped when season check results land so episode pills refresh immediately. */
@@ -31,6 +39,14 @@ const seasonModalOpen = ref(false);
 const seasonModalSeason = ref(1);
 
 const activeSeasonNumber = computed(() => seasonNumberFrom(selectedSeason.value));
+
+const seasonCheckButtonLabel = computed(() => {
+	if (contentWarningsLoading.value) return t("common.loading");
+	if (contentWarningsUnavailable.value) return t("contentWarnings.summaryNotInDtd");
+	const season = activeSeasonNumber.value;
+	if (season == null) return "";
+	return t("contentWarnings.seasonCheckButton", { season });
+});
 
 const activeSeasonCheck = computed(
 	(): ContentWarningsTvSeasonResponse | null => {
@@ -290,7 +306,7 @@ const seasonSelectUi = {
 					</p>
 
 					<div
-						v-if="canCheckTvSeasons && activeSeasonNumber != null"
+						v-if="showTvSeasonCheck && activeSeasonNumber != null"
 						class="flex flex-wrap items-center gap-2">
 						<UButton
 							type="button"
@@ -299,9 +315,10 @@ const seasonSelectUi = {
 							variant="outline"
 							class="w-fit"
 							icon="i-heroicons-magnifying-glass"
-							:loading="seasonCheckLoading"
+							:loading="contentWarningsLoading || seasonCheckLoading"
+							:disabled="!contentWarningsReady"
 							@click="onSeasonCheckClick">
-							{{ $t("contentWarnings.seasonCheckButton", { season: activeSeasonNumber }) }}
+							{{ seasonCheckButtonLabel }}
 						</UButton>
 						<p v-if="seasonCheckError" class="text-sm text-fg-muted">
 							{{ $t("contentWarnings.seasonCheckError") }}

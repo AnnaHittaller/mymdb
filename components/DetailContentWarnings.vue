@@ -15,7 +15,10 @@ const { topicLabel: dtdTopicLabel, severityLevelLabel: dtdSeverityLevelLabel } =
 
 const {
 	data,
-	showSection,
+	hasTriggerPrefs,
+	contentWarningsLoading,
+	contentWarningsReady,
+	contentWarningsUnavailable,
 	hasConcern,
 	warmTvEpisodeRatings,
 } = useContentWarningsForTitle(
@@ -23,21 +26,36 @@ const {
 	() => props.mediaType,
 )
 
-function topicLabel(row: ContentWarningTopicRow) {
-	void locale.value
-	return dtdTopicLabel(row.topicId, row.topicName)
-}
-
 const concernTopics = computed(() =>
 	(data.value?.topics ?? []).filter((row) =>
 		topicSurfacesAsConcern(row.consensus, row.yesSum, row.noSum),
 	),
 )
 
+const summaryButtonLabel = computed(() => {
+	if (contentWarningsLoading.value) return t("common.loading")
+	if (contentWarningsUnavailable.value) return t("contentWarnings.summaryNotInDtd")
+	if (hasConcern.value) {
+		return t("contentWarnings.summaryWithCount", { count: concernTopics.value.length })
+	}
+	return t("contentWarnings.summaryAllClear")
+})
+
+const summaryButtonIcon = computed(() =>
+	hasConcern.value && contentWarningsReady.value
+		? "i-heroicons-exclamation-triangle"
+		: "i-heroicons-shield-check",
+)
+
+function topicLabel(row: ContentWarningTopicRow) {
+	void locale.value
+	return dtdTopicLabel(row.topicId, row.topicName)
+}
+
 const modalOpen = ref(false)
 
 watch(modalOpen, (open) => {
-	if (!open || props.mediaType !== "tv" || !hasConcern.value) return
+	if (!open || props.mediaType !== "tv" || !contentWarningsReady.value || !hasConcern.value) return
 	void warmTvEpisodeRatings()
 })
 
@@ -98,20 +116,18 @@ function severityLine(row: ContentWarningTopicRow) {
 </script>
 
 <template>
-	<div v-if="showSection" class="mt-4 flex flex-col gap-2">
+	<div v-if="hasTriggerPrefs" class="mt-4 flex flex-col gap-2">
 		<UButton
 			type="button"
 			size="lg"
 			class="w-fit"
-			:color="hasConcern ? 'warning' : 'neutral'"
-			:variant="hasConcern ? 'subtle' : 'outline'"
-			:icon="hasConcern ? 'i-heroicons-exclamation-triangle' : 'i-heroicons-shield-check'"
+			:color="hasConcern && contentWarningsReady ? 'warning' : 'neutral'"
+			:variant="hasConcern && contentWarningsReady ? 'subtle' : 'outline'"
+			:icon="summaryButtonIcon"
+			:loading="contentWarningsLoading"
+			:disabled="!contentWarningsReady"
 			@click="modalOpen = true">
-			{{
-				hasConcern
-					? $t("contentWarnings.summaryWithCount", { count: concernTopics.length })
-					: $t("contentWarnings.summaryAllClear")
-			}}
+			{{ summaryButtonLabel }}
 		</UButton>
 		<p class="text-sm text-fg-muted">
 			<a

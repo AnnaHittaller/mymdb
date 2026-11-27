@@ -304,6 +304,7 @@
   "contentWarnings": {
     "summaryWithCount": "Tartalmi figyelmeztetések ({count})",
     "summaryAllClear": "Nincs a kiválasztott témákhoz kapcsolódó felkavaró tartalom",
+    "summaryNotInDtd": "Ez a cím még nincs a Does the Dog Die adatbázisában",
     "attribution": "A DoesTheDogDie.com adatai alapján",
     "modalTitleAlert": "Tartalmi figyelmeztetések a kiválasztott témákhoz",
     "modalTitleClear": "Felkavaró tartalmak ellenőrzése",
