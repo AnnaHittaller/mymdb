@@ -214,7 +214,7 @@
     "saveToMyLists": "Mentés a listáim közé",
     "importChooseTarget": "Válaszd ki, melyik listába kerüljenek a címek.",
     "importAsNewList": "Mentés új listaként",
-    "importSignedInHint": "Add hozzá ezeket a címeket a könyvtáradhoz. A listáidon már szereplő címeket automatikusan kihagyjuk.",
+    "importSignedInHint": "Új listaként mentve minden cím hozzáadódik a könyvtáradhoz. Meglévő listához adáskor az adott listán már szereplő címeket automatikusan kihagyjuk.",
     "importGuestHint": "Mentsd el a címeket a saját listáidba. Regisztrálj ingyen, vagy jelentkezz be!",
     "sharedBy": "Megosztotta: {name}",
     "sharedOnDate": "– {date}",
@@ -225,7 +225,7 @@
     "listFullDescription": "Ez a lista elérte a 200 címes korlátot. Távolíts el egy címet, ha újat szeretnél hozzáadni.",
     "tooManyListsDescription": "Legfeljebb 50 saját listát hozhatsz létre.",
     "importNothingToImport": "Nincs importálható cím",
-    "importAllAlready": "Minden cím szerepel már valamelyik listádon.",
+    "importAllAlready": "Minden cím szerepel már ezen a listán.",
     "importAddedOne": "1 cím hozzáadva a listádhoz",
     "importAddedCount": "{count} cím hozzáadva a listádhoz",
     "importDuplicateOne": "1 ismétlődő cím",
@@ -487,7 +487,7 @@
     "contactEmail": "E-mail: {email}. Ez az e-mail-cím kizárólag a MyMDb-hez kapcsolódik. Kapcsolatfelvételi űrlap nem áll rendelkezésre.",
     "contactNoEmail": "Kapcsolatfelvétel kizárólag e-mailben lehetséges. A projekt e-mail-címe még nincs közzétéve."
   },
- "detail": {
+  "detail": {
     "episodes": "Epizódok",
     "season": "Évad",
     "seasonNumber": "{number}. évad",

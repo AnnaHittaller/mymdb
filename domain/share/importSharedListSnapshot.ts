@@ -4,8 +4,11 @@ import type { MediaType } from "../../types/catalog";
 import type { UserList } from "../../types/list";
 import type { UserMovie } from "../../types/movie";
 import type { PublishedListItem } from "../../types/share";
+import { catalogKey, defaultMediaType } from "../../utils/catalogKey";
 
 export const IMPORT_AS_NEW_LIST = "__import_new__" as const;
+
+export type ImportSnapshotDuplicateCheck = "none" | "target_list";
 
 export type ImportSnapshotResult = {
 	added: number;
@@ -16,12 +19,16 @@ export type ImportSnapshotResult = {
 
 export type ImportSnapshotDeps = {
 	items: PublishedListItem[];
-	isOnAnyList: (id: string, mediaType?: MediaType) => boolean;
+	isInList: (listId: string, id: string, mediaType?: MediaType) => boolean;
 	moviesInList: (listId: string) => UserMovie[];
 	toggleListMembership: (listId: string, payload: ToggleMoviePayload) => Promise<void>;
 	createList: (name: string) => Promise<void>;
 	lists: () => UserList[];
 };
+
+function itemCatalogKey(item: PublishedListItem): string {
+	return catalogKey(item.id, defaultMediaType(item.mediaType));
+}
 
 export function importListNameFromSnapshot(sourceListName: string): string {
 	const trimmed = sourceListName.trim();
@@ -59,14 +66,24 @@ export async function resolveImportTargetListId(
 
 export async function importSharedListSnapshot(
 	targetListId: string,
+	options: { duplicateCheck: ImportSnapshotDuplicateCheck },
 	deps: ImportSnapshotDeps,
 ): Promise<ImportSnapshotResult> {
 	let added = 0;
 	let skippedDuplicates = 0;
 	let skippedCap = 0;
+	const seenInThisImport = new Set<string>();
 
 	for (const item of deps.items) {
-		if (deps.isOnAnyList(item.id, item.mediaType)) {
+		const key = itemCatalogKey(item);
+		if (seenInThisImport.has(key)) {
+			skippedDuplicates += 1;
+			continue;
+		}
+		if (
+			options.duplicateCheck === "target_list"
+			&& deps.isInList(targetListId, item.id, item.mediaType)
+		) {
 			skippedDuplicates += 1;
 			continue;
 		}
@@ -75,6 +92,7 @@ export async function importSharedListSnapshot(
 			continue;
 		}
 		await deps.toggleListMembership(targetListId, payloadFromPublishedItem(item));
+		seenInThisImport.add(key);
 		added += 1;
 	}
 
