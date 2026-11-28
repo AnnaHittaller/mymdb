@@ -15,6 +15,8 @@ const user = useCurrentUser();
 
 const editUsernameOpen = ref(false);
 const changePasswordOpen = ref(false);
+const libraryExportOpen = ref(false);
+const libraryImportOpen = ref(false);
 const isOpen = ref(false);
 const deleting = ref(false);
 const password = ref("");
@@ -157,6 +159,26 @@ const deleteCurrentUser = async () => {
 				<ColorSelector />
 			</ProfileSectionCard>
 
+			<ProfileSectionCard :title="$t('profile.libraryBackup.title')" class="min-w-0">
+				<p class="mb-4 text-lg text-fg-muted">
+					{{ $t('profile.libraryBackup.hint') }}
+				</p>
+				<div class="flex flex-wrap gap-3">
+					<UButton
+						icon="i-heroicons-arrow-down-tray"
+						:label="$t('profile.libraryBackup.export')"
+						variant="outline"
+						size="lg"
+						@click="libraryExportOpen = true" />
+					<UButton
+						icon="i-heroicons-arrow-up-tray"
+						:label="$t('profile.libraryBackup.import')"
+						variant="outline"
+						size="lg"
+						@click="libraryImportOpen = true" />
+				</div>
+			</ProfileSectionCard>
+
 			<ProfileSectionCard :title="$t('profile.accountManagement')" class="min-w-0">
 				<p class="mb-4 text-lg text-fg-muted">
 					{{ $t('profile.dangerZone') }}
@@ -186,6 +208,8 @@ const deleteCurrentUser = async () => {
 
 		<ProfileEditUsernameModal v-model:open="editUsernameOpen" />
 		<ProfileChangePasswordModal v-model:open="changePasswordOpen" />
+		<ProfileLibraryBackupExportModal v-model:open="libraryExportOpen" />
+		<ProfileLibraryBackupImportModal v-model:open="libraryImportOpen" />
 
 		<UModal
 			v-model:open="isOpen"

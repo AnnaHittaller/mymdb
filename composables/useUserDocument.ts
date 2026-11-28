@@ -12,7 +12,10 @@ import {
 	WATCH_NEXT_LIST_ID,
 } from "../domain/user-document/listConstants";
 import type { MediaTypeHint } from "../domain/user-document/reconcileWatchlist";
+import { applyLibraryImport } from "../domain/library-backup/applyLibraryImport";
+import type { LibraryImportResult, LibraryImportSelection } from "../domain/library-backup/planLibraryImport";
 import { createVueFireUserDocumentStore } from "../domain/user-document/vueFireStore";
+import type { LibraryBackupFile } from "../types/libraryBackup";
 import type { MediaType } from "../types/catalog";
 import type { CatalogPrefs } from "../domain/user-document/catalogPrefs";
 import type { TriggerWarningPrefs } from "../domain/user-document/triggerWarningPrefs";
@@ -52,6 +55,10 @@ type UserDocumentApi = {
 	setTriggerWarningPrefs: (patch: Partial<TriggerWarningPrefs>) => Promise<void>;
 	setUsername: (username: string) => Promise<void>;
 	repairWatchlist: (hints: MediaTypeHint[]) => Promise<void>;
+	importLibraryBackup: (
+		file: LibraryBackupFile,
+		selection: LibraryImportSelection,
+	) => Promise<LibraryImportResult | undefined>;
 	myMoviesListId: typeof MY_MOVIES_LIST_ID;
 	watchNextListId: typeof WATCH_NEXT_LIST_ID;
 };
@@ -210,6 +217,8 @@ export function provideUserDocument() {
 		setTriggerWarningPrefs: (patch) => guardedWrite(() => document.setTriggerWarningPrefs(patch)),
 		setUsername: (username) => guardedWrite(() => document.setUsername(username)),
 		repairWatchlist: (hints) => guardedWrite(() => document.repairWatchlist(hints)),
+		importLibraryBackup: (file, selection) =>
+			guardedWrite(() => applyLibraryImport(store, file, selection)),
 		myMoviesListId: MY_MOVIES_LIST_ID,
 		watchNextListId: WATCH_NEXT_LIST_ID,
 	};
