@@ -1,9 +1,8 @@
 # Collaborative lists
 
-This document describes the **collaborative lists** feature as implemented in MyMDb: product behavior, architecture, and where to change code. It complements the decision record and planning spec:
+This is the **feature guide** for collaborative lists in MyMDb: product behavior, architecture, and where to change code.
 
-- **ADR:** [`docs/adr/0001-collaborative-lists.md`](adr/0001-collaborative-lists.md)
-- **Planning spec:** [`docs/plans/collaborative-lists.md`](plans/collaborative-lists.md)
+For **why** the feature is shaped this way (short decision record), see [`docs/adr/0001-collaborative-lists.md`](../adr/0001-collaborative-lists.md).
 
 ## What it does
 

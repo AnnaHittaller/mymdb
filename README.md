@@ -15,7 +15,7 @@ You can try out and use the app on the following link:
 
 - **Movies and TV shows:** Search and open detail pages for both media types—overview, cast, ratings, recommendations, and trailer playback (with cookie consent where required).
 
-- **Lists:** Built-in **My Movies** and **Watch Next** lists, plus custom lists you can create, rename, filter, and delete. **Collaborative lists** let signed-in members edit one shared list together (invite link, up to five editors); see [`docs/collaborative-lists.md`](docs/collaborative-lists.md).
+- **Lists:** Built-in **My Movies** and **Watch Next** lists, plus custom lists you can create, rename, filter, and delete. **Collaborative lists** let signed-in members edit one shared list together (invite link, up to five editors); see [`docs/features/collaborative-lists.md`](docs/features/collaborative-lists.md).
 
 - **Browse and discover:** Authenticated browse flow with filters (genre, year, rating, sort, cast, keywords, and more), recent searches, and library-style filtering on list pages.
 

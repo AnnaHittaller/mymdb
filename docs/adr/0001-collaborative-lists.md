@@ -9,7 +9,7 @@ MyMDb lists today live entirely in `users/{uid}`: custom list metadata in `lists
 
 We want **Spotify-style collaborative lists**: one canonical list, multiple signed-in editors, visible on each member's profile, without changing publish/import behavior.
 
-Planning was stress-tested in chat (2026-11-29). This ADR is the decision record; the long-form spec is [`docs/plans/collaborative-lists.md`](../plans/collaborative-lists.md).
+Planning was stress-tested in chat (2026-11-29). This ADR is the **decision record** (context, choices, consequences). For how the feature works in code, see [`docs/features/collaborative-lists.md`](../features/collaborative-lists.md).
 
 ## Decision
 
@@ -118,7 +118,7 @@ Activity events appended on mutating routes: `item_added`, `item_removed`, `titl
 
 ## UI
 
-Implemented behavior is documented in [`docs/collaborative-lists.md`](../collaborative-lists.md). Summary:
+Implemented behavior is documented in [`docs/features/collaborative-lists.md`](../features/collaborative-lists.md). Summary:
 
 - **List cards** (`MovieCollectionCard`): **`[Shared]`** accent label after title; **`UAvatarGroup`** on the count line (no outline badge).
 - **List detail:** Branch for `kind: "shared"` — items from `useSharedList(sharedListId)`; personal `seenKeys`; bookmark → `ListPickerOverlay` (+ shared targets via collab API).
