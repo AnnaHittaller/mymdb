@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { POSTER_SUGGESTION_IMAGE_URL } from "~/constants/movie";
+import { sharedItemsAsUserMovies } from "~/domain/collab/pointers";
+import type { UserList } from "~/types/list";
 import type { UserMovie } from "~/types/movie";
 import { defaultMediaType } from "~/utils/catalogKey";
 
@@ -8,9 +10,19 @@ const props = defineProps<{
 	to: string;
 	movies: UserMovie[];
 	listId?: string;
+	list?: UserList;
 }>();
 
 const { t } = useI18n();
+const sharedListId = computed(() => (props.list?.kind === "shared" ? props.list.sharedListId : ""));
+const { view: sharedView } = useSharedList(sharedListId);
+const collaborative = computed(() => props.list?.kind === "shared");
+const displayTitle = computed(() => sharedView.value?.name || props.title);
+const displayMovies = computed(() => {
+	if (collaborative.value) return sharedItemsAsUserMovies(sharedView.value?.items ?? []);
+	return props.movies;
+});
+const sortListId = computed(() => (collaborative.value ? undefined : props.listId));
 
 function joinedAtMillis(movie: UserMovie, listId: string): number {
 	const membership = movie.memberships.find((m) => m.listId === listId);
@@ -31,10 +43,11 @@ function timestampMillis(movie: UserMovie): number {
 }
 
 const sortedWithPoster = computed(() =>
-	[...props.movies]
+	[...displayMovies.value]
 		.sort((a, b) => {
-			const left = props.listId ? joinedAtMillis(b, props.listId) : timestampMillis(b);
-			const right = props.listId ? joinedAtMillis(a, props.listId) : timestampMillis(a);
+			const listId = sortListId.value;
+			const left = listId ? joinedAtMillis(b, listId) : timestampMillis(b);
+			const right = listId ? joinedAtMillis(a, listId) : timestampMillis(a);
 			return left - right;
 		})
 		.filter((movie) => movie.poster),
@@ -43,11 +56,11 @@ const sortedWithPoster = computed(() =>
 const previewPosters = computed(() => sortedWithPoster.value.slice(0, 4));
 
 const countLabel = computed(() => {
-	const n = props.movies.length;
+	const n = displayMovies.value.length;
 	return n === 1 ? t("lists.titleCountOne") : t("lists.titleCount", { count: n });
 });
 
-const isEmpty = computed(() => props.movies.length === 0);
+const isEmpty = computed(() => displayMovies.value.length === 0);
 
 const arrowButtonUi = {
 	base: "size-8",
@@ -94,10 +107,22 @@ const arrowButtonUi = {
 			<div
 				class="hidden min-h-0 min-w-0 flex-1 items-center gap-2 @min-[420px]:flex">
 				<div class="min-w-0 flex flex-1 flex-col justify-center gap-0.5">
-					<p class="text-lg font-semibold leading-snug text-fg-default">
-						{{ title }}
-					</p>
-					<p class="text-base text-fg-muted">{{ countLabel }}</p>
+					<div class="flex min-w-0 items-center gap-2">
+						<p class="min-w-0 truncate text-lg font-semibold leading-snug text-fg-default">
+							{{ displayTitle }}
+							<span v-if="collaborative" class="ml-2 font-normal text-primary">
+								[{{ $t("lists.collaborativeBadge") }}]
+							</span>
+						</p>
+					</div>
+					<div class="flex min-w-0 items-center gap-2">
+						<p class="text-base text-fg-muted">{{ countLabel }}</p>
+						<SharedListChrome
+							v-if="collaborative"
+							:view="sharedView"
+							size="sm"
+							:show-badge="false" />
+					</div>
 				</div>
 				<UButton
 					variant="iconbutton"
@@ -114,10 +139,22 @@ const arrowButtonUi = {
 			<!-- Wrapped: text stack + arrow top-aligned with title -->
 			<div class="flex w-full items-start gap-2 @min-[420px]:hidden">
 				<div class="min-w-0 flex flex-1 flex-col gap-0.5">
-					<p class="text-lg font-semibold leading-snug text-fg-default">
-						{{ title }}
-					</p>
-					<p class="text-base text-fg-muted">{{ countLabel }}</p>
+					<div class="flex min-w-0 items-center gap-2">
+						<p class="min-w-0 truncate text-lg font-semibold leading-snug text-fg-default">
+							{{ displayTitle }}
+							<span v-if="collaborative" class="ml-2 font-normal text-primary">
+								[{{ $t("lists.collaborativeBadge") }}]
+							</span>
+						</p>
+					</div>
+					<div class="flex min-w-0 items-center gap-2">
+						<p class="text-base text-fg-muted">{{ countLabel }}</p>
+						<SharedListChrome
+							v-if="collaborative"
+							:view="sharedView"
+							size="sm"
+							:show-badge="false" />
+					</div>
 				</div>
 				<UButton
 					variant="iconbutton"

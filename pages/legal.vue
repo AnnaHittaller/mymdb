@@ -73,6 +73,7 @@ const sections = computed(() => [
 			<ul class="list-disc space-y-1 pl-5 text-fg-muted">
 				<li>{{ $t('legal.privacyStoresEmail') }}</li>
 				<li>{{ $t('legal.privacyStoresLists') }}</li>
+				<li>{{ $t('legal.privacyStoresCollaborative') }}</li>
 				<li>{{ $t('legal.privacyStoresSeen') }}</li>
 				<li>{{ $t('legal.privacyStoresPrefs') }}</li>
 				<li>{{ $t('legal.privacyProcessorsDtd') }}</li>
@@ -88,6 +89,7 @@ const sections = computed(() => [
 				<NuxtLink to="/profile" class="text-primary hover:underline">{{ $t('nav.profile') }}</NuxtLink>{{ $t('legal.privacyRightsEnd') }}
 			</p>
 			<p>{{ $t('legal.privacyShare') }}</p>
+			<p>{{ $t('legal.privacyCollaborative') }}</p>
 			<p>{{ $t('legal.privacyMinAge') }}</p>
 		</section>
 

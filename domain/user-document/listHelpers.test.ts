@@ -1,14 +1,28 @@
 import { describe, expect, it } from "vitest";
-import type { UserList } from "../../types/list";
+import type { SharedUserList, UserList } from "../../types/list";
 import { LEGACY_FAVORITES_LIST_ID, MY_MOVIES_LIST_ID, WATCH_NEXT_LIST_ID } from "./listConstants";
-import { findListByPathSegment, listPath, slugifyListTitle } from "./listHelpers";
+import {
+	findListByPathSegment,
+	isCollaborativeListId,
+	listPath,
+	listsInDisplayOrder,
+	slugifyListTitle,
+} from "./listHelpers";
 
-function list(overrides: Partial<UserList> & Pick<UserList, "id" | "name">): UserList {
+function list(overrides: {
+	id: string;
+	name: string;
+	kind?: "system" | "custom";
+	renamable?: boolean;
+	createdAt?: Date;
+}): UserList {
+	const kind = overrides.kind ?? "custom";
 	return {
-		kind: "custom",
-		renamable: true,
-		createdAt: new Date("2024-06-01T00:00:00.000Z"),
-		...overrides,
+		id: overrides.id,
+		name: overrides.name,
+		kind,
+		renamable: overrides.renamable ?? kind === "custom",
+		createdAt: overrides.createdAt ?? new Date("2024-06-01T00:00:00.000Z"),
 	};
 }
 
@@ -81,5 +95,42 @@ describe("list paths", () => {
 	it("falls back to the id when the title has no slug characters", () => {
 		const custom = list({ id: "uuid-emoji", name: "🎬" });
 		expect(listPath(custom, [...system, custom])).toBe("/lists/uuid-emoji");
+	});
+
+	it("routes a collaborative pointer by shared id and leaves custom slugs alone", () => {
+		const shared: SharedUserList = {
+			id: "local-shared",
+			kind: "shared",
+			sharedListId: "shared-1",
+			name: "Weekend Horror",
+			renamable: false,
+			createdAt: new Date("2024-03-01T00:00:00.000Z"),
+		};
+		const custom = list({ id: "uuid-horror", name: "Weekend Horror" });
+		const lists = [...system, shared, custom];
+		expect(listPath(shared, lists)).toBe("/lists/c/shared-1");
+		expect(listPath(custom, lists)).toBe("/lists/weekend-horror-2");
+		expect(isCollaborativeListId("shared-1")).toBe(false);
+		expect(isCollaborativeListId("3b8a0c2e-4d11-4f6a-9c1e-2a7b5d8e1f00")).toBe(true);
+		expect(listsInDisplayOrder(lists).map((entry) => entry.id)).toEqual([
+			WATCH_NEXT_LIST_ID,
+			MY_MOVIES_LIST_ID,
+			shared.id,
+			custom.id,
+		]);
+	});
+
+	it("resolves a converted list by its former title slug", () => {
+		const shared: SharedUserList = {
+			id: "local-test",
+			kind: "shared",
+			sharedListId: "708bc27f-abc4-4219-aeee-9ad9b8f34f18",
+			name: "Test list",
+			renamable: false,
+			createdAt: new Date("2024-06-01T00:00:00.000Z"),
+		};
+		const lists = [...system, shared];
+		expect(findListByPathSegment(lists, "test-list")).toEqual(shared);
+		expect(listPath(shared, lists)).toBe("/lists/c/708bc27f-abc4-4219-aeee-9ad9b8f34f18");
 	});
 });

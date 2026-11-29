@@ -31,7 +31,7 @@ function dismiss() {
 
 <template>
 	<div class="contents">
-		<UToaster :duration="5000" :progress="true" :expand="false" />
+		<UToaster :duration="5000" :progress="true" :expand="false" :ui="{ viewport: 'z-[1200]' }" />
 		<UModal
 			v-model:open="open"
 			:title="$t('pwa.installModalTitle')"

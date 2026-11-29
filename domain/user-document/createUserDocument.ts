@@ -7,14 +7,16 @@ import { formatMovieRating } from "../../utils/formatMovieRating";
 import {
 	ListCapError,
 	ListCountCapError,
-	MAX_CUSTOM_LISTS,
 	MAX_LIST_NAME_LENGTH,
 	MIN_LIST_NAME_LENGTH,
 	MY_MOVIES_LIST_ID,
 	WATCH_NEXT_LIST_ID,
 } from "./listConstants";
+import { cloneList } from "../collab/cloneList";
+import { findSharedPointer } from "../collab/pointers";
 import {
 	entryKey,
+	hasCustomListRoom,
 	hasListMembership,
 	joinedAtMillis,
 	listsInDisplayOrder,
@@ -272,6 +274,8 @@ export function createUserDocument(store: UserDocumentStore) {
 			snapshot?.triggerWarningPrefs ?? { ...DEFAULT_TRIGGER_WARNING_PREFS },
 		listById: (listId: string): UserList | undefined =>
 			snapshot?.lists.find((list) => list.id === listId),
+		listBySharedListId: (sharedListId: string): UserList | undefined =>
+			snapshot ? findSharedPointer(snapshot.lists, sharedListId) : undefined,
 		isInList: (listId: string, id: string, mediaType?: MediaType) =>
 			(snapshot?.movies ?? []).some(
 				(movie) => matchesEntry(movie, id, mediaType) && hasListMembership(movie, listId),
@@ -308,7 +312,8 @@ export function createUserDocument(store: UserDocumentStore) {
 		toggleListMembership: (listId: string, payload: ToggleMoviePayload) =>
 			store.transact((document) => {
 				const currentDoc = requireDocument(document);
-				if (!currentDoc.lists.some((list) => list.id === listId)) {
+				const list = currentDoc.lists.find((entry) => entry.id === listId);
+				if (!list || list.kind === "shared") {
 					return currentDoc;
 				}
 				const { movies, index } = upsertCatalogRow(currentDoc.movies, payload);
@@ -332,6 +337,10 @@ export function createUserDocument(store: UserDocumentStore) {
 		removeFromList: (listId: string, id: string, mediaType?: MediaType) =>
 			store.transact((document) => {
 				const currentDoc = requireDocument(document);
+				const list = currentDoc.lists.find((entry) => entry.id === listId);
+				if (list?.kind === "shared") {
+					return currentDoc;
+				}
 				const nextMovies: UserMovie[] = [];
 				for (const movie of currentDoc.movies) {
 					if (!matchesEntry(movie, id, mediaType) || !hasListMembership(movie, listId)) {
@@ -362,8 +371,7 @@ export function createUserDocument(store: UserDocumentStore) {
 				if (trimmed.length < MIN_LIST_NAME_LENGTH || trimmed.length > MAX_LIST_NAME_LENGTH) {
 					throw new Error("Invalid list name");
 				}
-				const customCount = currentDoc.lists.filter((list) => list.kind === "custom").length;
-				if (customCount >= MAX_CUSTOM_LISTS) {
+				if (!hasCustomListRoom(currentDoc.lists)) {
 					throw new ListCountCapError();
 				}
 				const list: UserList = {
@@ -397,7 +405,7 @@ export function createUserDocument(store: UserDocumentStore) {
 			store.transact((document) => {
 				const currentDoc = requireDocument(document);
 				const list = currentDoc.lists.find((entry) => entry.id === listId);
-				if (!list || list.kind === "system") {
+				if (list?.kind !== "custom") {
 					return currentDoc;
 				}
 				const nextMovies: UserMovie[] = [];
@@ -413,6 +421,39 @@ export function createUserDocument(store: UserDocumentStore) {
 					movies: nextMovies,
 				};
 			}),
+		cloneCustomList: async (sourceListId: string, name: string) => {
+			let outcome: { listId: string; skippedCap: number } | undefined;
+			await store.transact((document) => {
+				const currentDoc = requireDocument(document);
+				const source = currentDoc.lists.find((entry) => entry.id === sourceListId);
+				if (source?.kind !== "custom") {
+					throw new Error("Invalid list");
+				}
+				const listId = newCustomListId();
+				const now = new Date();
+				const items = moviesInListOf(currentDoc.movies, sourceListId).map((movie) => ({
+					id: movie.id,
+					mediaType: movie.mediaType,
+					title: movie.title,
+					poster: movie.poster,
+					rating: movie.rating,
+				}));
+				const cloned = cloneList({
+					lists: currentDoc.lists,
+					movies: currentDoc.movies,
+					items,
+					name,
+					listId,
+					now,
+				});
+				outcome = { listId: cloned.listId, skippedCap: cloned.skippedCap };
+				return { ...currentDoc, lists: cloned.lists, movies: cloned.movies };
+			});
+			if (!outcome) {
+				throw new Error("Could not duplicate list");
+			}
+			return outcome;
+		},
 		setTheme: (theme: string) =>
 			store.transact((document) => {
 				const current = requireDocument(document);

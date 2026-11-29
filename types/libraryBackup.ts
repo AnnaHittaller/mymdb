@@ -10,13 +10,29 @@ export const LIBRARY_BACKUP_MAX_FILE_BYTES = 900 * 1024;
 /** Same ceiling the user document write has to stay under. */
 export const USER_DOCUMENT_MAX_BYTES = 1_048_576;
 
-export type LibraryBackupListRef = {
-	/** Stable import key — never a Firebase uid */
+export type LibraryBackupCollaborativeListRef = {
+	/** Stable import key — `shared:{sharedListId}` */
 	key: string;
-	kind: "system" | "custom";
-	systemListId?: SystemListId;
+	kind: "collaborative";
 	name: string;
+	sharedListId: string;
+	/** Owner exports include titles; editor exports are reference-only in `entries`. */
+	role: "owner" | "editor";
 };
+
+export type LibraryBackupListRef =
+	| {
+			key: string;
+			kind: "system";
+			systemListId: SystemListId;
+			name: string;
+		}
+	| {
+			key: string;
+			kind: "custom";
+			name: string;
+		}
+	| LibraryBackupCollaborativeListRef;
 
 export type LibraryBackupMembership = {
 	listKey: string;

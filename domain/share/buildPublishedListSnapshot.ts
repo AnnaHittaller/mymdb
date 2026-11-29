@@ -1,4 +1,5 @@
 import { defaultMediaType } from "../../utils/catalogKey";
+import type { SharedListItem } from "../../types/collab";
 import type { UserList } from "../../types/list";
 import {
 	LEGACY_FAVORITES_LIST_ID,
@@ -52,6 +53,47 @@ function sourceSystemListId(list: UserList): PublishedListSnapshot["sourceSystem
 	return undefined;
 }
 
+function mapSharedItems(items: readonly SharedListItem[]): PublishedListItem[] {
+	return items.map((item) => ({
+		id: item.id,
+		mediaType: defaultMediaType(item.mediaType),
+		title: item.title,
+		poster: item.poster ?? null,
+		rating: item.rating ?? null,
+	}));
+}
+
+/** Point-in-time publish from a live collaborative list (owner). */
+export function buildPublishedCollaborativeListSnapshot(
+	document: UserDocumentData,
+	localListId: string,
+	shared: { name: string; items: readonly SharedListItem[] },
+	shareId: string,
+	createdAt: string,
+): PublishedListSnapshot {
+	const migrated = migrateUserDocumentV2(structuredClone(document));
+	const list = migrated.lists.find((row) => row.id === localListId);
+	if (!list || list.kind !== "shared") {
+		throw new ShareListNotFoundError();
+	}
+	const items = mapSharedItems(shared.items);
+	if (items.length > MAX_LIST_TITLES) {
+		throw new ShareListCapError();
+	}
+	const ownerDisplayName = migrated.username.trim() || "MyMDb user";
+	return {
+		schemaVersion: PUBLISHED_LIST_SCHEMA_VERSION,
+		shareId,
+		createdAt,
+		ownerUid: migrated.uid,
+		ownerDisplayName,
+		sourceListId: list.id,
+		sourceListName: shared.name.trim() || list.name,
+		sourceListKind: "custom",
+		items,
+	};
+}
+
 export function buildPublishedListSnapshot(
 	document: UserDocumentData,
 	listId: string,
@@ -60,7 +102,7 @@ export function buildPublishedListSnapshot(
 ): PublishedListSnapshot {
 	const migrated = migrateUserDocumentV2(structuredClone(document));
 	const list = migrated.lists.find((row) => row.id === listId);
-	if (!list) {
+	if (!list || list.kind === "shared") {
 		throw new ShareListNotFoundError();
 	}
 	const items = moviesInListSorted(migrated.movies, listId).map(toPublishedItem);

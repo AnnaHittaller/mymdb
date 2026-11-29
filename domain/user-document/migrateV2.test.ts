@@ -101,9 +101,47 @@ describe("migrateUserDocumentV2", () => {
 		expect(migrated.lists).toEqual(defaultSystemLists());
 	});
 
+	it("keeps a collaborative pointer and does not treat it as a custom list", () => {
+		const migrated = migrateUserDocumentV2(
+			baseDoc([], [
+				...defaultSystemLists(),
+				{
+					id: "local-shared",
+					kind: "shared",
+					sharedListId: "shared-1",
+					name: "Together",
+					renamable: false,
+					createdAt: new Date("2024-04-01T00:00:00.000Z"),
+				},
+			]),
+		);
+		expect(migrated.lists.find((list) => list.id === "local-shared")).toEqual({
+			id: "local-shared",
+			kind: "shared",
+			sharedListId: "shared-1",
+			name: "Together",
+			renamable: false,
+			createdAt: new Date("2024-04-01T00:00:00.000Z"),
+		});
+	});
+
 	it("is idempotent for v2 documents", () => {
 		const once = migrateUserDocumentV2(baseDoc([legacyMovie("a")]));
 		const twice = migrateUserDocumentV2(once);
 		expect(twice).toEqual(once);
+	});
+
+	it("keeps library-only rows off my-movies (collaborative lazy upsert)", () => {
+		const libraryOnly: UserMovie = {
+			id: "99",
+			mediaType: "movie",
+			title: "Shared only",
+			rating: 7,
+			poster: "",
+			seen: false,
+			memberships: [],
+		};
+		const migrated = migrateUserDocumentV2(baseDoc([libraryOnly]));
+		expect(migrated.movies[0]!.memberships).toEqual([]);
 	});
 });

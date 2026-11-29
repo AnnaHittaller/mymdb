@@ -12,6 +12,11 @@ import { migrateUserDocumentV2 } from "../user-document/migrateV2";
 import { normalizeSeenKeys } from "../user-document/seenKeys";
 import type { UserDocumentData } from "../user-document/types";
 import { backupKeyForList } from "./listKeys";
+import {
+	type LibraryBackupCollaborativeContext,
+	collaborativeListRef,
+	entriesFromSharedItems,
+} from "./collaborativeBackup";
 
 function moviesInListSorted(movies: UserMovie[], listId: string): UserMovie[] {
 	return movies
@@ -57,26 +62,35 @@ export function buildLibraryBackup(
 	selectedListIds: readonly string[],
 	includeSeen: boolean,
 	exportedAt: string,
+	collaborative?: LibraryBackupCollaborativeContext,
 ): LibraryBackupFile {
 	const migrated = migrateUserDocumentV2(structuredClone(document));
 	const selected = new Set(selectedListIds);
 	const selectedLists = listsInDisplayOrder(migrated.lists).filter((list) => selected.has(list.id));
 	const selectedIds = new Set(selectedLists.map((list) => list.id));
+	const viewerUid = collaborative?.viewerUid ?? "";
 
 	const lists: LibraryBackupListRef[] = [];
 	for (const list of selectedLists) {
 		const key = backupKeyForList(list);
 		if (!key) continue;
-		const ref: LibraryBackupListRef = {
-			key,
-			kind: list.kind === "custom" ? "custom" : "system",
-			name: list.name,
-		};
-		if (list.kind === "system") {
-			if (key === "system:my-movies") ref.systemListId = "my-movies";
-			if (key === "system:watch-next") ref.systemListId = "watch-next";
+		if (list.kind === "shared") {
+			const live = collaborative?.bySharedListId.get(list.sharedListId);
+			const role = live && live.ownerUid === viewerUid ? "owner" : "editor";
+			lists.push(collaborativeListRef(list.name, list.sharedListId, role));
+			continue;
 		}
-		lists.push(ref);
+		if (list.kind === "system") {
+			const ref: LibraryBackupListRef = {
+				key,
+				kind: "system",
+				name: list.name,
+				systemListId: key === "system:watch-next" ? "watch-next" : "my-movies",
+			};
+			lists.push(ref);
+			continue;
+		}
+		lists.push({ key, kind: "custom", name: list.name });
 	}
 
 	const keyByListId = new Map(selectedLists.flatMap((list) => {
@@ -91,6 +105,17 @@ export function buildLibraryBackup(
 		movieByKey.set(catalogKey(movie.id, movie.mediaType), movie);
 	}
 	for (const list of selectedLists) {
+		if (list.kind === "shared") {
+			const live = collaborative?.bySharedListId.get(list.sharedListId);
+			if (!live || live.ownerUid !== viewerUid) continue;
+			for (const item of live.items) {
+				const key = catalogKey(item.id, item.mediaType);
+				if (seenEntry.has(key)) continue;
+				seenEntry.add(key);
+				entryOrder.push(key);
+			}
+			continue;
+		}
 		for (const movie of moviesInListSorted(migrated.movies, list.id)) {
 			const key = catalogKey(movie.id, movie.mediaType);
 			if (seenEntry.has(key)) continue;
@@ -100,7 +125,7 @@ export function buildLibraryBackup(
 	}
 
 	const listOrder = new Map(lists.map((list, index) => [list.key, index]));
-	const entries = entryOrder.flatMap((key) => {
+	const entriesFromMovies = entryOrder.flatMap((key) => {
 		const movie = movieByKey.get(key);
 		if (!movie) return [];
 		const memberships = movie.memberships
@@ -122,6 +147,21 @@ export function buildLibraryBackup(
 				memberships,
 			},
 		];
+	});
+
+	const entriesFromCollab = lists.flatMap((listRef) => {
+		if (listRef.kind !== "collaborative" || listRef.role !== "owner") return [];
+		const live = collaborative?.bySharedListId.get(listRef.sharedListId);
+		if (!live || live.ownerUid !== viewerUid) return [];
+		return entriesFromSharedItems(listRef.key, live.items);
+	});
+
+	const catalogSeen = new Set<string>();
+	const entries = [...entriesFromMovies, ...entriesFromCollab].filter((entry) => {
+		const key = catalogKey(entry.id, entry.mediaType);
+		if (catalogSeen.has(key)) return false;
+		catalogSeen.add(key);
+		return true;
 	});
 
 	const file: LibraryBackupFile = {

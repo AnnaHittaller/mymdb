@@ -52,6 +52,7 @@ const { isOffline } = useOfflineReady();
 			<MovieCollectionCard
 				v-for="list in visibleLists"
 				:key="list.id"
+				:list="list"
 				:title="systemListDisplayName(list, t)"
 				:to="listPath(list, lists)"
 				:list-id="list.id"

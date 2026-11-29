@@ -3,7 +3,7 @@ import { createUserDocument } from "./createUserDocument";
 import { createMemoryUserDocumentStore } from "./memoryStore";
 import type { UserDocumentData } from "./types";
 import type { UserMovie } from "../../types/movie";
-import { ListCapError, MY_MOVIES_LIST_ID, WATCH_NEXT_LIST_ID } from "./listConstants";
+import { ListCapError, ListCountCapError, MY_MOVIES_LIST_ID, WATCH_NEXT_LIST_ID } from "./listConstants";
 import { defaultSystemLists, migrateUserDocumentV2 } from "./migrateV2";
 
 function movie(id: string, overrides: Partial<UserMovie> = {}): UserMovie {
@@ -222,6 +222,39 @@ describe("user document", () => {
 		await document.deleteList(custom!.id);
 		expect(document.lists().filter((l) => l.kind === "custom")).toHaveLength(0);
 		expect(document.isInList(custom!.id, "a")).toBe(false);
+	});
+
+	it("counts collaborative pointers toward the list cap and will not delete them locally", async () => {
+		const shared = {
+			id: "local-shared",
+			kind: "shared" as const,
+			sharedListId: "shared-1",
+			name: "Together",
+			renamable: false as const,
+			createdAt: new Date("2024-04-01T00:00:00.000Z"),
+		};
+		const lists = [
+			...defaultSystemLists(),
+			shared,
+			...Array.from({ length: 49 }, (_, index) => ({
+				id: `custom-${index}`,
+				kind: "custom" as const,
+				name: `List ${index}`,
+				renamable: true,
+				createdAt: new Date("2024-05-01T00:00:00.000Z"),
+			})),
+		];
+		const document = createUserDocument(
+			createMemoryUserDocumentStore(migrateUserDocumentV2({ ...user(), lists })),
+		);
+
+		await expect(document.createList("One more")).rejects.toBeInstanceOf(ListCountCapError);
+		await document.deleteList(shared.id);
+		await document.toggleListMembership(shared.id, payload("a"));
+		expect(document.listById(shared.id)?.kind).toBe("shared");
+		expect(document.listBySharedListId("shared-1")?.id).toBe(shared.id);
+		expect(document.listBySharedListId("missing")).toBeUndefined();
+		expect(document.movies()).toHaveLength(0);
 	});
 
 	it("refreshes poster and keeps memberships", async () => {

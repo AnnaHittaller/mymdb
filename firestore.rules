@@ -25,5 +25,19 @@ service cloud.firestore {
     match /publishedLists/{shareId} {
       allow read, write: if false;
     }
+
+    // Live collaborative lists. Members may read one document. All writes are API-only.
+    // list stays closed so a member cannot query the collection or scan invite hashes.
+    match /sharedLists/{sharedListId} {
+      function isMember() {
+        return request.auth != null
+          && resource.data.memberUids is list
+          && request.auth.uid in resource.data.memberUids;
+      }
+
+      allow get: if isMember();
+      allow list: if false;
+      allow create, update, delete: if false;
+    }
   }
 }

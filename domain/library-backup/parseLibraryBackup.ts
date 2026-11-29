@@ -12,7 +12,7 @@ import {
 import { parseCatalogEntry } from "../../utils/catalogKey";
 import { MAX_CUSTOM_LISTS, MAX_LIST_NAME_LENGTH, MAX_LIST_TITLES } from "../user-document/listConstants";
 import { normalizeSeenKeys } from "../user-document/seenKeys";
-import { customIdFromBackupKey, isSystemListId, systemBackupKey } from "./listKeys";
+import { customIdFromBackupKey, isSystemListId, sharedBackupKey, systemBackupKey } from "./listKeys";
 
 export type LibraryBackupParseErrorCode =
 	| "invalid_json"
@@ -58,6 +58,20 @@ function parseList(value: unknown, seenKeys: Set<string>): LibraryBackupListRef 
 			kind: "system",
 			systemListId: value.systemListId,
 			name: value.name,
+		};
+	}
+	if (value.kind === "collaborative") {
+		if (typeof value.sharedListId !== "string") return null;
+		const sharedListId = value.sharedListId.trim();
+		if (!sharedListId) return null;
+		if (value.key !== sharedBackupKey(sharedListId)) return null;
+		if (value.role !== "owner" && value.role !== "editor") return null;
+		return {
+			key: value.key,
+			kind: "collaborative",
+			name: value.name,
+			sharedListId,
+			role: value.role,
 		};
 	}
 	if (value.kind !== "custom") return null;
@@ -133,7 +147,7 @@ export function parseLibraryBackup(text: string): LibraryBackupParseResult {
 	for (const item of raw.lists) {
 		const list = parseList(item, listKeys);
 		if (!list) return { ok: false, code: "invalid_shape" };
-		if (list.kind === "custom") customLists += 1;
+		if (list.kind === "custom" || list.kind === "collaborative") customLists += 1;
 		listKeys.add(list.key);
 		lists.push(list);
 	}

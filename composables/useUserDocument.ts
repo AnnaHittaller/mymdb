@@ -13,6 +13,7 @@ import {
 } from "../domain/user-document/listConstants";
 import type { MediaTypeHint } from "../domain/user-document/reconcileWatchlist";
 import { applyLibraryImport } from "../domain/library-backup/applyLibraryImport";
+import type { LibraryImportCollaborativeContext } from "../domain/library-backup/collaborativeBackup";
 import type { LibraryImportResult, LibraryImportSelection } from "../domain/library-backup/planLibraryImport";
 import { createVueFireUserDocumentStore } from "../domain/user-document/vueFireStore";
 import type { LibraryBackupFile } from "../types/libraryBackup";
@@ -34,6 +35,7 @@ type UserDocumentApi = {
 	triggerWarningPrefs: ComputedRef<TriggerWarningPrefs>;
 	moviesInList: (listId: string) => UserMovie[];
 	listById: (listId: string) => UserList | undefined;
+	listBySharedListId: (sharedListId: string) => UserList | undefined;
 	isInList: (listId: string, id: string, mediaType?: MediaType) => boolean;
 	isOnAnyList: (id: string, mediaType?: MediaType) => boolean;
 	isInMyMovies: (id: string, mediaType?: MediaType) => boolean;
@@ -46,6 +48,10 @@ type UserDocumentApi = {
 	isSeen: (id: string, mediaType?: MediaType) => boolean;
 	setSeen: (payload: ToggleMoviePayload, seen: boolean) => Promise<void>;
 	createList: (name: string) => Promise<void>;
+	cloneCustomList: (
+		sourceListId: string,
+		name: string,
+	) => Promise<{ listId: string; skippedCap: number } | undefined>;
 	renameList: (listId: string, name: string) => Promise<void>;
 	deleteList: (listId: string) => Promise<void>;
 	setTheme: (theme: string) => Promise<void>;
@@ -58,6 +64,7 @@ type UserDocumentApi = {
 	importLibraryBackup: (
 		file: LibraryBackupFile,
 		selection: LibraryImportSelection,
+		collaborative?: LibraryImportCollaborativeContext,
 	) => Promise<LibraryImportResult | undefined>;
 	myMoviesListId: typeof MY_MOVIES_LIST_ID;
 	watchNextListId: typeof WATCH_NEXT_LIST_ID;
@@ -154,6 +161,10 @@ export function provideUserDocument() {
 			version.value;
 			return document.listById(listId);
 		},
+		listBySharedListId: (sharedListId: string) => {
+			version.value;
+			return document.listBySharedListId(sharedListId);
+		},
 		isInList: (listId: string, id: string, mediaType?: MediaType) => {
 			version.value;
 			return document.isInList(listId, id, mediaType);
@@ -186,6 +197,8 @@ export function provideUserDocument() {
 		},
 		setSeen: (payload, seen) => guardedWrite(() => document.setSeen(payload, seen)),
 		createList: (name) => guardedWrite(() => document.createList(name)),
+		cloneCustomList: (sourceListId, name) =>
+			guardedWrite(() => document.cloneCustomList(sourceListId, name)),
 		renameList: (listId, name) => guardedWrite(() => document.renameList(listId, name)),
 		deleteList: (listId) => guardedWrite(() => document.deleteList(listId)),
 		setTheme: (theme) => guardedWrite(() => document.setTheme(theme)),
@@ -217,8 +230,8 @@ export function provideUserDocument() {
 		setTriggerWarningPrefs: (patch) => guardedWrite(() => document.setTriggerWarningPrefs(patch)),
 		setUsername: (username) => guardedWrite(() => document.setUsername(username)),
 		repairWatchlist: (hints) => guardedWrite(() => document.repairWatchlist(hints)),
-		importLibraryBackup: (file, selection) =>
-			guardedWrite(() => applyLibraryImport(store, file, selection)),
+		importLibraryBackup: (file, selection, collaborative) =>
+			guardedWrite(() => applyLibraryImport(store, file, selection, collaborative)),
 		myMoviesListId: MY_MOVIES_LIST_ID,
 		watchNextListId: WATCH_NEXT_LIST_ID,
 	};

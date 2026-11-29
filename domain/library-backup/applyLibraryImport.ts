@@ -4,6 +4,7 @@ import { LibraryBackupNotReadyError, LibraryBackupTooLargeError } from "./errors
 import {
 	planLibraryImport,
 	projectLibraryImport,
+	type LibraryImportCollaborativeContext,
 	type LibraryImportResult,
 	type LibraryImportSelection,
 } from "./planLibraryImport";
@@ -12,13 +13,14 @@ export async function applyLibraryImport(
 	store: UserDocumentStore,
 	file: LibraryBackupFile,
 	selection: LibraryImportSelection,
+	collaborative?: LibraryImportCollaborativeContext,
 ): Promise<LibraryImportResult> {
 	let result: LibraryImportResult | null = null;
 	await store.transact((current) => {
 		if (!current) {
 			throw new Error("No user document");
 		}
-		const projected = projectLibraryImport(current, file, selection);
+		const projected = projectLibraryImport(current, file, selection, collaborative);
 		if (!projected.plan.ready) {
 			throw new LibraryBackupNotReadyError();
 		}

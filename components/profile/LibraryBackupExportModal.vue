@@ -1,19 +1,30 @@
 <script setup lang="ts">
+import { editorCollaborativeListsInSelection } from "../../domain/collab/backupPlan";
 import { buildLibraryBackup } from "../../domain/library-backup/buildLibraryBackup";
+import type { LibraryBackupCollaborativeContext } from "../../domain/library-backup/collaborativeBackup";
 import { toLibraryBackupDocument } from "../../domain/library-backup/toLibraryBackupDocument";
 import { LIBRARY_BACKUP_MAX_FILE_BYTES } from "../../types/libraryBackup";
+import {
+	type CollabSnapshot,
+	fetchCollabSnapshotsForLists,
+} from "../../composables/useLibraryBackupCollabSnapshots";
 
 const open = defineModel<boolean>("open", { default: false });
 
 const { lists, movies, seenKeys, moviesInList, theme, locale, catalogPrefs, triggerWarningPrefs } = useUserDocument();
+const user = useCurrentUser();
+const db = useFirestore();
 const { t } = useI18n();
 
 const selectedIds = ref<string[]>([]);
 const includeSeen = ref(true);
 const errorMessage = ref("");
+const collabSnapshots = ref(new Map<string, CollabSnapshot>());
 
 const checkboxClass =
 	"min-w-0 cursor-pointer text-base [&_button]:cursor-pointer [&_label]:cursor-pointer [&_label]:text-base [&_label]:break-words";
+
+const viewerUid = computed(() => user.value?.uid ?? "");
 
 function source() {
 	return toLibraryBackupDocument({
@@ -27,11 +38,44 @@ function source() {
 	});
 }
 
+const collaborativeContext = computed((): LibraryBackupCollaborativeContext | undefined => {
+	if (!viewerUid.value) return undefined;
+	const bySharedListId = new Map();
+	for (const [sharedListId, snap] of collabSnapshots.value) {
+		bySharedListId.set(sharedListId, { ownerUid: snap.ownerUid, items: snap.items });
+	}
+	return { viewerUid: viewerUid.value, bySharedListId };
+});
+
 const preview = computed(() =>
-	buildLibraryBackup(source(), selectedIds.value, includeSeen.value, new Date(0).toISOString()),
+	buildLibraryBackup(
+		source(),
+		selectedIds.value,
+		includeSeen.value,
+		new Date(0).toISOString(),
+		collaborativeContext.value,
+	),
 );
 
+const editorCollabWarning = computed(() => {
+	const ownerMap = new Map<string, string>();
+	for (const [sharedListId, snap] of collabSnapshots.value) {
+		ownerMap.set(sharedListId, snap.ownerUid);
+	}
+	return editorCollaborativeListsInSelection(lists.value, selectedIds.value, ownerMap, viewerUid.value);
+});
+
+const showCollabEditorWarning = computed(() => editorCollabWarning.value.length > 0);
+
 const hasChoice = computed(() => selectedIds.value.length > 0 || includeSeen.value);
+
+function titleCountForList(list: (typeof lists.value)[number]): number {
+	if (list.kind === "shared") {
+		const snap = collabSnapshots.value.get(list.sharedListId);
+		return snap?.items.length ?? 0;
+	}
+	return moviesInList(list.id).length;
+}
 
 function selectAll() {
 	selectedIds.value = lists.value.map((list) => list.id);
@@ -49,10 +93,21 @@ function toggleList(listId: string, checked: boolean) {
 		: selectedIds.value.filter((id) => id !== listId);
 }
 
+async function refreshCollabSnapshots() {
+	if (!import.meta.client) return;
+	collabSnapshots.value = await fetchCollabSnapshotsForLists(db, lists.value);
+}
+
 function download() {
 	errorMessage.value = "";
 	if (!hasChoice.value) return;
-	const file = buildLibraryBackup(source(), selectedIds.value, includeSeen.value, new Date().toISOString());
+	const file = buildLibraryBackup(
+		source(),
+		selectedIds.value,
+		includeSeen.value,
+		new Date().toISOString(),
+		collaborativeContext.value,
+	);
 	const json = JSON.stringify(file);
 	if (new TextEncoder().encode(json).length > LIBRARY_BACKUP_MAX_FILE_BYTES) {
 		errorMessage.value = t("profile.libraryBackup.fileTooLarge");
@@ -73,6 +128,7 @@ watch(open, (isOpen) => {
 	if (!isOpen) return;
 	errorMessage.value = "";
 	selectAll();
+	void refreshCollabSnapshots();
 });
 </script>
 
@@ -110,7 +166,15 @@ watch(open, (isOpen) => {
 							:class="checkboxClass"
 							@update:model-value="(checked) => toggleList(list.id, checked === true)" />
 						<span class="shrink-0 text-sm text-fg-muted">
-							{{ $t("profile.libraryBackup.titleCount", { count: moviesInList(list.id).length }) }}
+							<template v-if="list.kind === 'shared' && !collabSnapshots.has(list.sharedListId)">
+								{{ $t("common.loading") }}
+							</template>
+							<template v-else-if="list.kind === 'shared' && collabSnapshots.get(list.sharedListId)?.ownerUid !== viewerUid">
+								{{ $t("profile.libraryBackup.collabReferenceOnly") }}
+							</template>
+							<template v-else>
+								{{ $t("profile.libraryBackup.titleCount", { count: titleCountForList(list) }) }}
+							</template>
 						</span>
 					</li>
 					<li class="flex items-center justify-between gap-3">
@@ -138,6 +202,9 @@ watch(open, (isOpen) => {
 								titles: preview.entries.length,
 							})
 					}}
+				</p>
+				<p v-if="showCollabEditorWarning" class="text-base text-fg-muted">
+					{{ $t("profile.libraryBackup.collabEditorExportWarning") }}
 				</p>
 				<p v-if="!hasChoice" class="text-base text-fg-muted">{{ $t("profile.libraryBackup.nothingSelected") }}</p>
 				<p v-if="errorMessage" class="text-base text-error">{{ errorMessage }}</p>

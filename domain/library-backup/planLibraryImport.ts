@@ -3,13 +3,21 @@ import type { UserMovie } from "../../types/movie";
 import type { LibraryBackupEntry, LibraryBackupFile, LibraryBackupListRef } from "../../types/libraryBackup";
 import { USER_DOCUMENT_MAX_BYTES } from "../../types/libraryBackup";
 import { catalogKey, defaultMediaType } from "../../utils/catalogKey";
+import { cloneList } from "../collab/cloneList";
+import { planCollaborativeImport } from "../collab/backupPlan";
+import { ensureSharedPointer, findSharedPointer } from "../collab/pointers";
 import { importListNameFromSnapshot } from "../share/importSharedListSnapshot";
-import { entryKey } from "../user-document/listHelpers";
-import { MAX_CUSTOM_LISTS, MAX_LIST_TITLES } from "../user-document/listConstants";
+import { ListCountCapError, MAX_LIST_TITLES } from "../user-document/listConstants";
+import { entryKey, hasCustomListRoom } from "../user-document/listHelpers";
 import { migrateUserDocumentV2 } from "../user-document/migrateV2";
 import { normalizeSeenKeys } from "../user-document/seenKeys";
 import type { UserDocumentData } from "../user-document/types";
 import { customIdFromBackupKey } from "./listKeys";
+import {
+	isCollaborativeListRef,
+	type LibraryImportCollaborativeContext,
+	publishedItemsFromBackupEntries,
+} from "./collaborativeBackup";
 
 export type LibraryImportMode = "merge" | "overwrite";
 
@@ -27,13 +35,17 @@ export type LibraryImportSelection = {
 export type LibraryImportListPlan = {
 	listKey: string;
 	backupName: string;
-	kind: "system" | "custom";
-	status: "existing" | "create" | "ambiguous" | "blocked";
+	kind: "system" | "custom" | "collaborative";
+	status: "existing" | "create" | "ambiguous" | "blocked" | "collaborative";
 	localListId?: string;
 	localName?: string;
 	exportedListId?: string;
 	candidates?: { id: string; name: string }[];
 	blockReason?: "custom_cap";
+	/** Set for collaborative rows when the live shared pointer could not be restored. */
+	collaborativePointerLost?: boolean;
+	/** Set when titles from an owner export were forked into a new private list. */
+	collaborativeForked?: boolean;
 	mode: LibraryImportMode;
 	add: number;
 	remove: number;
@@ -209,6 +221,7 @@ export function projectLibraryImport(
 	document: UserDocumentData,
 	file: LibraryBackupFile,
 	selection: LibraryImportSelection,
+	collaborative?: LibraryImportCollaborativeContext,
 ): { document: UserDocumentData; plan: LibraryImportPlan } {
 	const migrated = migrateUserDocumentV2(structuredClone(document));
 	let lists = migrated.lists.map((list) => ({ ...list }));
@@ -224,7 +237,7 @@ export function projectLibraryImport(
 
 	for (const listRef of file.lists) {
 		if (!selected.has(listRef.key)) continue;
-		const applied = applyOneList(listRef, file, selection, lists, movies, createdStamp);
+		const applied = applyOneList(listRef, file, selection, lists, movies, createdStamp, collaborative);
 		lists = applied.lists;
 		movies = applied.movies;
 		createdStamp = applied.createdStamp;
@@ -271,6 +284,145 @@ export function projectLibraryImport(
 	};
 }
 
+function applyCollaborativeList(
+	listRef: LibraryBackupListRef,
+	file: LibraryBackupFile,
+	lists: UserList[],
+	movies: UserMovie[],
+	createdStamp: number,
+	collaborative?: LibraryImportCollaborativeContext,
+): {
+	lists: UserList[];
+	movies: UserMovie[];
+	plan: LibraryImportListPlan;
+	created: boolean;
+	ready: boolean;
+	createdStamp: number;
+} {
+	if (!isCollaborativeListRef(listRef)) {
+		throw new Error("Expected collaborative list");
+	}
+	const backupEntries = entriesForList(file, listRef.key);
+	const items = backupEntries.length > 0 ? publishedItemsFromBackupEntries(backupEntries) : null;
+	const memberUids = collaborative?.memberUidsBySharedListId.get(listRef.sharedListId) ?? null;
+	const collabPlan = planCollaborativeImport({
+		sharedListId: listRef.sharedListId,
+		items,
+		viewerUid: collaborative?.viewerUid ?? "",
+		memberUids,
+	});
+	const base = {
+		listKey: listRef.key,
+		backupName: listRef.name,
+		kind: "collaborative" as const,
+		mode: "merge" as LibraryImportMode,
+	};
+	let nextLists = lists;
+	let nextMovies = movies;
+	let stamp = createdStamp;
+	let created = false;
+	let add = 0;
+	let skippedCap = 0;
+	let collaborativeForked = false;
+	let collaborativePointerLost = collabPlan.pointer === "lost";
+
+	if (collabPlan.cloneItems && collabPlan.cloneItems.length > 0) {
+		try {
+			const listId = crypto.randomUUID();
+			const cloned = cloneList({
+				lists: nextLists,
+				movies: nextMovies,
+				items: collabPlan.cloneItems,
+				name: importListNameFromSnapshot(listRef.name),
+				listId,
+				now: new Date(stamp),
+			});
+			nextLists = cloned.lists;
+			nextMovies = cloned.movies;
+			add = countOnList(nextMovies, listId);
+			skippedCap = cloned.skippedCap;
+			created = true;
+			collaborativeForked = true;
+			stamp += 1;
+		} catch (error) {
+			if (error instanceof ListCountCapError) {
+				return {
+					lists,
+					movies,
+					created: false,
+					ready: true,
+					createdStamp: stamp,
+					plan: {
+						...base,
+						status: "blocked",
+						blockReason: "custom_cap",
+						collaborativePointerLost,
+						collaborativeForked: false,
+						add: 0,
+						remove: 0,
+						unchanged: 0,
+						skippedCap: 0,
+					},
+				};
+			}
+			throw error;
+		}
+	}
+
+	if (collabPlan.pointer === "restore") {
+		const hadPointer = Boolean(findSharedPointer(nextLists, listRef.sharedListId));
+		try {
+			nextLists = ensureSharedPointer(nextLists, {
+				sharedListId: listRef.sharedListId,
+				name: listRef.name,
+				localId: crypto.randomUUID(),
+				createdAt: new Date(stamp),
+			});
+			if (!hadPointer) stamp += 1;
+		} catch (error) {
+			if (error instanceof ListCountCapError) {
+				return {
+					lists: nextLists,
+					movies: nextMovies,
+					created,
+					ready: true,
+					createdStamp: stamp,
+					plan: {
+						...base,
+						status: collaborativeForked ? "collaborative" : "blocked",
+						blockReason: collaborativeForked ? undefined : "custom_cap",
+						collaborativePointerLost: true,
+						collaborativeForked,
+						add,
+						remove: 0,
+						unchanged: hadPointer ? 1 : 0,
+						skippedCap,
+					},
+				};
+			}
+			throw error;
+		}
+	}
+
+	return {
+		lists: nextLists,
+		movies: nextMovies,
+		created,
+		ready: true,
+		createdStamp: stamp,
+		plan: {
+			...base,
+			status: "collaborative",
+			collaborativePointerLost,
+			collaborativeForked,
+			add,
+			remove: 0,
+			unchanged: collaborativeForked || collabPlan.pointer === "restore" ? 0 : 1,
+			skippedCap,
+		},
+	};
+}
+
 function applyOneList(
 	listRef: LibraryBackupListRef,
 	file: LibraryBackupFile,
@@ -278,6 +430,7 @@ function applyOneList(
 	lists: UserList[],
 	movies: UserMovie[],
 	createdStamp: number,
+	collaborative?: LibraryImportCollaborativeContext,
 ): {
 	lists: UserList[];
 	movies: UserMovie[];
@@ -291,9 +444,13 @@ function applyOneList(
 	const base = {
 		listKey: listRef.key,
 		backupName: listRef.name,
-		kind: listRef.kind,
+		kind: listRef.kind === "collaborative" ? "collaborative" as const : listRef.kind,
 		mode,
 	};
+
+	if (isCollaborativeListRef(listRef)) {
+		return applyCollaborativeList(listRef, file, lists, movies, createdStamp, collaborative);
+	}
 
 	if (listRef.kind === "system" && listRef.systemListId) {
 		const local = lists.find((list) => list.id === listRef.systemListId);
@@ -463,8 +620,7 @@ function createCustomList(
 	ready: boolean;
 	createdStamp: number;
 } {
-	const customCount = lists.filter((list) => list.kind === "custom").length;
-	if (customCount >= MAX_CUSTOM_LISTS) {
+	if (!hasCustomListRoom(lists)) {
 		return {
 			lists,
 			movies,
@@ -521,6 +677,9 @@ export function planLibraryImport(
 	document: UserDocumentData,
 	file: LibraryBackupFile,
 	selection: LibraryImportSelection,
+	collaborative?: LibraryImportCollaborativeContext,
 ): LibraryImportPlan {
-	return projectLibraryImport(document, file, selection).plan;
+	return projectLibraryImport(document, file, selection, collaborative).plan;
 }
+
+export type { LibraryImportCollaborativeContext } from "./collaborativeBackup";

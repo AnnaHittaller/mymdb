@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { LibraryBackupNotReadyError, LibraryBackupTooLargeError } from "../../domain/library-backup/errors";
+import type { LibraryImportCollaborativeContext } from "../../domain/library-backup/collaborativeBackup";
 import { planLibraryImport, type LibraryImportListPlan, type LibraryImportMode, type LibraryImportResolution, type LibraryImportSelection } from "../../domain/library-backup/planLibraryImport";
+import { fetchCollabSnapshotsForLists } from "../../composables/useLibraryBackupCollabSnapshots";
+import { isCollaborativeListRef } from "../../domain/library-backup/collaborativeBackup";
 import { parseLibraryBackup, type LibraryBackupParseErrorCode } from "../../domain/library-backup/parseLibraryBackup";
 import { toLibraryBackupDocument } from "../../domain/library-backup/toLibraryBackupDocument";
 import { LIBRARY_BACKUP_MAX_FILE_BYTES, type LibraryBackupFile } from "../../types/libraryBackup";
@@ -8,7 +11,10 @@ import { LIBRARY_BACKUP_MAX_FILE_BYTES, type LibraryBackupFile } from "../../typ
 const open = defineModel<boolean>("open", { default: false });
 
 const { lists, movies, seenKeys, theme, locale, catalogPrefs, triggerWarningPrefs, importLibraryBackup } = useUserDocument();
+const user = useCurrentUser();
+const db = useFirestore();
 const { isOffline } = useOfflineReady();
+const importCollabMembers = ref(new Map<string, readonly string[] | null>());
 const { t, locale: i18nLocale } = useI18n();
 const toast = useToast();
 
@@ -55,7 +61,19 @@ const selection = computed<LibraryImportSelection>(() => {
 	};
 });
 
-const plan = computed(() => (parsed.value ? planLibraryImport(source(), parsed.value, selection.value) : null));
+const viewerUid = computed(() => user.value?.uid ?? "");
+
+const importCollabContext = computed((): LibraryImportCollaborativeContext | undefined => {
+	if (!viewerUid.value) return undefined;
+	return {
+		viewerUid: viewerUid.value,
+		memberUidsBySharedListId: importCollabMembers.value,
+	};
+});
+
+const plan = computed(() =>
+	parsed.value ? planLibraryImport(source(), parsed.value, selection.value, importCollabContext.value) : null,
+);
 
 const hasChoice = computed(() => selection.value.selectedListKeys.length > 0 || selection.value.includeSeen);
 
@@ -86,6 +104,7 @@ function reset() {
 	step.value = "choose";
 	importing.value = false;
 	importError.value = "";
+	importCollabMembers.value = new Map();
 	if (fileInput.value) fileInput.value.value = "";
 }
 
@@ -123,6 +142,26 @@ async function onFile(event: Event) {
 	includeSeen.value = result.file.seenKeys !== undefined;
 	modes.value = {};
 	resolutions.value = {};
+	const collabLists = result.file.lists.filter((list) => isCollaborativeListRef(list));
+	if (collabLists.length > 0) {
+		const stubs = collabLists.map((list) => ({
+			id: list.sharedListId,
+			kind: "shared" as const,
+			sharedListId: list.sharedListId,
+			name: list.name,
+			renamable: false as const,
+			createdAt: new Date(),
+		}));
+		const snapshots = await fetchCollabSnapshotsForLists(db, stubs);
+		const members = new Map<string, readonly string[] | null>();
+		for (const list of collabLists) {
+			const snap = snapshots.get(list.sharedListId);
+			members.set(list.sharedListId, snap?.memberUids ?? null);
+		}
+		importCollabMembers.value = members;
+	} else {
+		importCollabMembers.value = new Map();
+	}
 }
 
 function selectAll() {
@@ -164,7 +203,7 @@ async function confirmImport() {
 	importing.value = true;
 	importError.value = "";
 	try {
-		const result = await importLibraryBackup(parsed.value, selection.value);
+		const result = await importLibraryBackup(parsed.value, selection.value, importCollabContext.value);
 		if (!result) return;
 		const changed = result.added + result.removed + result.listsCreated + result.seenAdded + result.skippedCap > 0;
 		if (!changed) {
@@ -293,6 +332,19 @@ watch(open, (isOpen) => {
 							<p v-else-if="needsPick(row)" class="text-sm text-fg-muted">
 								{{ $t("profile.libraryBackup.pickList", { name: row.backupName }) }}
 							</p>
+							<template v-if="row.status === 'collaborative'">
+								<p v-if="row.collaborativeForked" class="text-sm text-fg-muted">
+									{{ $t("profile.libraryBackup.collabFork") }}
+								</p>
+								<p v-if="row.collaborativePointerLost" class="text-sm text-fg-muted">
+									{{ $t("profile.libraryBackup.collabLinkLost") }}
+								</p>
+								<p
+									v-else-if="!row.collaborativeForked"
+									class="text-sm text-fg-muted">
+									{{ $t("profile.libraryBackup.collabPointerRestore") }}
+								</p>
+							</template>
 							<p v-else-if="row.blockReason === 'custom_cap'" class="text-sm text-error">
 								{{ $t("profile.libraryBackup.customCap", { name: row.backupName }) }}
 							</p>
@@ -313,7 +365,7 @@ watch(open, (isOpen) => {
 									@click="setResolution(row.listKey, { type: 'create' })" />
 							</div>
 							<div
-								v-if="row.status === 'existing' && !applyModeToAll"
+								v-if="row.status === 'existing' && !applyModeToAll && row.kind !== 'collaborative'"
 								class="flex flex-wrap gap-2">
 								<UButton size="sm" :variant="row.mode === 'merge' ? 'solid' : 'outline'" :label="$t('profile.libraryBackup.merge')" @click="setMode(row.listKey, 'merge')" />
 								<UButton size="sm" color="neutral" :variant="row.mode === 'overwrite' ? 'solid' : 'outline'" :label="$t('profile.libraryBackup.overwrite')" @click="setMode(row.listKey, 'overwrite')" />

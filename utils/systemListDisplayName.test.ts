@@ -3,12 +3,13 @@ import { MY_MOVIES_LIST_ID, WATCH_NEXT_LIST_ID } from "../domain/user-document/l
 import type { UserList } from "../types/list"
 import { systemListDisplayName } from "./systemListDisplayName"
 
-function list(partial: Partial<UserList> & Pick<UserList, "id" | "name">): UserList {
+function list(partial: { id: string; name: string; renamable?: boolean }): UserList {
 	return {
+		id: partial.id,
+		name: partial.name,
 		kind: "system",
 		renamable: partial.renamable ?? false,
 		createdAt: new Date(0),
-		...partial,
 	}
 }
 

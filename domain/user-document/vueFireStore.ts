@@ -43,13 +43,36 @@ function toUserList(value: unknown): UserList | null {
 	if (!value || typeof value !== "object") return null;
 	const row = value as Record<string, unknown>;
 	if (typeof row.id !== "string" || typeof row.name !== "string") return null;
+	const createdAt = toDate(row.createdAt);
+	if (row.kind === "shared") {
+		if (typeof row.sharedListId !== "string" || !row.sharedListId.trim()) return null;
+		return {
+			id: row.id,
+			kind: "shared",
+			sharedListId: row.sharedListId,
+			name: row.name,
+			renamable: false,
+			createdAt,
+		};
+	}
 	const kind = row.kind === "custom" ? "custom" : "system";
 	return {
 		id: row.id,
 		kind,
 		name: row.name,
 		renamable: row.renamable !== false,
-		createdAt: toDate(row.createdAt),
+		createdAt,
+	};
+}
+
+export function toStoredList(list: UserList) {
+	return {
+		id: list.id,
+		kind: list.kind,
+		name: list.name,
+		renamable: list.renamable,
+		createdAt: toDate(list.createdAt),
+		...(list.kind === "shared" ? { sharedListId: list.sharedListId } : {}),
 	};
 }
 
@@ -132,7 +155,7 @@ function serializeMembership(membership: ListMembership) {
 	};
 }
 
-function serialize(document: UserDocumentData) {
+export function serializeUserDocument(document: UserDocumentData) {
 	const migrated = migrateUserDocumentV2(document);
 	return {
 		schemaVersion: SCHEMA_VERSION_V2,
@@ -143,13 +166,7 @@ function serialize(document: UserDocumentData) {
 		locale: migrated.locale ?? DEFAULT_APP_LOCALE,
 		catalogPrefs: migrated.catalogPrefs,
 		triggerWarningPrefs: migrated.triggerWarningPrefs ?? { ...DEFAULT_TRIGGER_WARNING_PREFS },
-		lists: migrated.lists.map((list) => ({
-			id: list.id,
-			kind: list.kind,
-			name: list.name,
-			renamable: list.renamable,
-			createdAt: toDate(list.createdAt),
-		})),
+		lists: migrated.lists.map(toStoredList),
 		movies: reconcileWatchlistMovies(migrated.movies).map((movie) => {
 			const { mediaType, next, timestamp, ...rest } = movie;
 			return {
@@ -209,7 +226,7 @@ export function createVueFireUserDocumentStore(
 				}
 				const next = migrateUserDocumentV2(update(latest));
 				if (latest) {
-					const patch = metadataOnlyPatch(serialize(latest), serialize(next));
+					const patch = metadataOnlyPatch(serializeUserDocument(latest), serializeUserDocument(next));
 					if (patch) {
 						if (Object.keys(patch).length > 0) {
 							transaction.update(ref, patch as UpdateData<DocumentData>);
@@ -217,7 +234,7 @@ export function createVueFireUserDocumentStore(
 						return;
 					}
 				}
-				transaction.set(ref, serialize(next), { merge: true });
+				transaction.set(ref, serializeUserDocument(next), { merge: true });
 			});
 		},
 		dispose: stop,

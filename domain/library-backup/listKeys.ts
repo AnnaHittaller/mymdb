@@ -19,6 +19,10 @@ export function customBackupKey(listId: string): string {
 	return `custom:${listId}`;
 }
 
+export function sharedBackupKey(sharedListId: string): string {
+	return `shared:${sharedListId}`;
+}
+
 export function backupKeyForList(list: UserList): string | null {
 	if (list.id === MY_MOVIES_LIST_ID || list.id === LEGACY_FAVORITES_LIST_ID) {
 		return systemBackupKey(MY_MOVIES_LIST_ID);
@@ -29,7 +33,16 @@ export function backupKeyForList(list: UserList): string | null {
 	if (list.kind === "custom") {
 		return customBackupKey(list.id);
 	}
+	if (list.kind === "shared") {
+		return sharedBackupKey(list.sharedListId);
+	}
 	return null;
+}
+
+export function sharedListIdFromBackupKey(key: string): string | null {
+	if (!key.startsWith("shared:")) return null;
+	const id = key.slice("shared:".length).trim();
+	return id || null;
 }
 
 export function customIdFromBackupKey(key: string): string | null {

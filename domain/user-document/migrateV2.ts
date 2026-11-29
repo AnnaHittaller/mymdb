@@ -73,39 +73,104 @@ function normalizeLists(lists: UserList[] | undefined): UserList[] {
 		const id = list.id === LEGACY_FAVORITES_LIST_ID ? MY_MOVIES_LIST_ID : list.id;
 		const existing = byId.get(id);
 		if (!existing) {
-			byId.set(id, { ...list, id, createdAt: toDate(list.createdAt) });
+			byId.set(id, normalizeStoredList(list, id));
 			continue;
 		}
 		if (list.kind === "system" || existing.kind !== "system") {
-			byId.set(id, { ...list, id, kind: "system", createdAt: toDate(list.createdAt) });
+			byId.set(id, {
+				id,
+				kind: "system",
+				name: list.name,
+				renamable: list.kind === "system" ? list.renamable : false,
+				createdAt: toDate(list.createdAt),
+			});
 		}
 	}
 
-	const merged = system.map((sys) => {
+	const merged: UserList[] = system.map((sys): UserList => {
 		const stored = byId.get(sys.id);
 		if (!stored) return sys;
 		if (sys.id === MY_MOVIES_LIST_ID) {
 			return {
-				...sys,
+				id: sys.id,
+				kind: "system",
 				name: normalizeMyMoviesName(stored.name, MY_MOVIES_SEED_NAME),
+				renamable: true,
+				createdAt: sys.createdAt,
 			};
 		}
 		return {
-			...sys,
+			id: sys.id,
+			kind: "system",
 			name: stored.name?.trim() ? stored.name : sys.name,
 			renamable: false,
+			createdAt: sys.createdAt,
 		};
 	});
 
-	const custom = [...byId.values()]
-		.filter((list) => list.kind === "custom" && !isSystemListId(list.id))
-		.map((list) => ({
-			...list,
-			createdAt: toDate(list.createdAt),
-			renamable: true,
-		}));
+	const personal = [...byId.values()].flatMap((list) => {
+		const normalized = normalizePersonalList(list);
+		return normalized ? [normalized] : [];
+	});
 
-	return [...merged, ...custom];
+	return [...merged, ...personal];
+}
+
+function normalizeStoredList(list: UserList, id: string): UserList {
+	const createdAt = toDate(list.createdAt);
+	if (list.kind === "shared") {
+		return {
+			kind: "shared",
+			id,
+			sharedListId: list.sharedListId,
+			name: list.name,
+			renamable: false,
+			createdAt,
+		};
+	}
+	if (list.kind === "custom") {
+		return {
+			kind: "custom",
+			id,
+			name: list.name,
+			renamable: list.renamable,
+			createdAt,
+		};
+	}
+	return {
+		kind: "system",
+		id,
+		name: list.name,
+		renamable: list.renamable,
+		createdAt,
+	};
+}
+
+function normalizePersonalList(list: UserList): UserList | null {
+	if (isSystemListId(list.id)) return null;
+	if (list.kind === "shared") {
+		const sharedListId = list.sharedListId.trim();
+		const name = list.name.trim();
+		if (!sharedListId || !name) return null;
+		const shared: UserList = {
+			kind: "shared",
+			id: list.id,
+			sharedListId,
+			name,
+			renamable: false,
+			createdAt: toDate(list.createdAt),
+		};
+		return shared;
+	}
+	if (list.kind !== "custom") return null;
+	const custom: UserList = {
+		kind: "custom",
+		id: list.id,
+		name: list.name,
+		renamable: true,
+		createdAt: toDate(list.createdAt),
+	};
+	return custom;
 }
 
 function dedupeMemberships(memberships: ListMembership[]): ListMembership[] {
@@ -162,17 +227,25 @@ function legacyMovieToV2(movie: UserMovie): UserMovie {
 	return { ...rest, memberships };
 }
 
+/** v1 rows had `next` / `timestamp`; v2 library-only rows (e.g. collaborative lazy upsert) stay listless. */
+function normalizeMovieForMigration(movie: UserMovie): UserMovie {
+	if (movie.memberships?.length) {
+		return { ...movie, memberships: [...movie.memberships] };
+	}
+	const legacyShape = movie.next !== undefined || movie.timestamp !== undefined;
+	if (!legacyShape) {
+		return { ...movie, memberships: [] };
+	}
+	return legacyMovieToV2(movie);
+}
+
 export function isV2Document(doc: UserDocumentData): boolean {
 	return (doc.schemaVersion ?? 0) >= SCHEMA_VERSION_V2 && Array.isArray(doc.lists) && doc.lists.length > 0;
 }
 
 export function migrateUserDocumentV2(doc: UserDocumentData): UserDocumentData {
 	const lists = normalizeLists(doc.lists);
-	const movies = migrateMovieMemberships(
-		(doc.movies ?? []).map((movie) =>
-			movie.memberships?.length ? { ...movie, memberships: [...movie.memberships] } : legacyMovieToV2(movie),
-		),
-	);
+	const movies = migrateMovieMemberships((doc.movies ?? []).map(normalizeMovieForMigration));
 
 	const catalogPrefs = doc.catalogPrefs
 		? normalizeCatalogPrefs(doc.catalogPrefs)

@@ -13,6 +13,8 @@ import type { UserList } from "../../types/list";
 import type { UserMovie } from "../../types/movie";
 import type { UserDocumentData } from "../user-document/types";
 import { LIBRARY_BACKUP_MAX_FILE_BYTES } from "../../types/libraryBackup";
+import type { SharedUserList } from "../../types/list";
+import { sharedBackupKey } from "./listKeys";
 import { applyLibraryImport } from "./applyLibraryImport";
 import { buildLibraryBackup } from "./buildLibraryBackup";
 import { LibraryBackupNotReadyError } from "./errors";
@@ -370,5 +372,112 @@ describe("planLibraryImport and applyLibraryImport", () => {
 			modes: { "system:my-movies": "merge" },
 		});
 		expect(store.current()!.movies.map((entry) => entry.id).sort()).toEqual(["1", "2", "3"]);
+	});
+});
+
+function sharedList(id: string, sharedListId: string, name: string): SharedUserList {
+	return {
+		id,
+		kind: "shared",
+		sharedListId,
+		name,
+		renamable: false,
+		createdAt: new Date("2024-03-01T00:00:00.000Z"),
+	};
+}
+
+describe("collaborative library backup", () => {
+	const SHARED = "708bc27f-abc4-4219-aeee-9ad9b8f34f18";
+	const LOCAL = "local-collab";
+
+	it("exports owner titles and editor reference-only rows", () => {
+		const document = user([], [...defaultSystemLists(), sharedList(LOCAL, SHARED, "Team picks")]);
+		const file = buildLibraryBackup(document, [LOCAL], false, EXPORTED_AT, {
+			viewerUid: "owner",
+			bySharedListId: new Map([
+				[
+					SHARED,
+					{
+						ownerUid: "owner",
+						items: [
+							{ id: "1", mediaType: "movie", title: "One", poster: null, rating: 1, addedAt: EXPORTED_AT, addedByUid: "owner" },
+						],
+					},
+				],
+			]),
+		});
+		expect(file.lists).toEqual([
+			{
+				key: sharedBackupKey(SHARED),
+				kind: "collaborative",
+				name: "Team picks",
+				sharedListId: SHARED,
+				role: "owner",
+			},
+		]);
+		expect(file.entries).toHaveLength(1);
+		expect(file.entries[0]?.memberships[0]?.listKey).toBe(sharedBackupKey(SHARED));
+
+		const editorFile = buildLibraryBackup(document, [LOCAL], false, EXPORTED_AT, {
+			viewerUid: "editor",
+			bySharedListId: new Map([
+				[SHARED, { ownerUid: "owner", items: [{ id: "1", mediaType: "movie", title: "One", poster: null, rating: 1, addedAt: EXPORTED_AT, addedByUid: "owner" }] }],
+			]),
+		});
+		expect(editorFile.lists[0]).toMatchObject({ role: "editor" });
+		expect(editorFile.entries).toHaveLength(0);
+	});
+
+	it("forks owner payloads and restores pointers on import", () => {
+		const local = user([], [...defaultSystemLists()]);
+		const file: ReturnType<typeof buildLibraryBackup> = {
+			schemaVersion: 1,
+			app: "mymdb",
+			exportedAt: EXPORTED_AT,
+			lists: [
+				{
+					key: sharedBackupKey(SHARED),
+					kind: "collaborative",
+					name: "Team picks",
+					sharedListId: SHARED,
+					role: "owner",
+				},
+			],
+			entries: [
+				{
+					id: "99",
+					mediaType: "movie",
+					title: "Fork me",
+					poster: null,
+					rating: 5,
+					memberships: [{ listKey: sharedBackupKey(SHARED), joinedAt: EXPORTED_AT }],
+				},
+			],
+		};
+		const plan = planLibraryImport(local, file, {
+			selectedListKeys: [sharedBackupKey(SHARED)],
+			includeSeen: false,
+			modes: {},
+			resolutions: {},
+		}, {
+			viewerUid: "owner",
+			memberUidsBySharedListId: new Map([[SHARED, ["owner"]]]),
+		});
+		expect(plan.listsCreated).toBe(1);
+		expect(plan.added).toBe(1);
+		expect(plan.lists[0]?.collaborativeForked).toBe(true);
+		expect(plan.lists[0]?.collaborativePointerLost).toBe(false);
+
+		const pointerOnly = planLibraryImport(local, file, {
+			selectedListKeys: [sharedBackupKey(SHARED)],
+			includeSeen: false,
+			modes: {},
+			resolutions: {},
+		}, {
+			viewerUid: "kicked",
+			memberUidsBySharedListId: new Map([[SHARED, ["owner"]]]),
+		});
+		expect(pointerOnly.lists[0]?.collaborativePointerLost).toBe(true);
+		expect(pointerOnly.listsCreated).toBe(1);
 	});
 });
