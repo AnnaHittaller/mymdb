@@ -69,6 +69,7 @@ export function isKnownAppPath(pathname: string): boolean {
 	if (EXACT_PATHS.has(pathname)) return true;
 	if (pathname.startsWith("/api/")) return isKnownApiPath(pathname);
 	if (pathname.startsWith("/_nuxt")) return true;
+	if (pathname.startsWith("/_i18n/")) return true;
 	if (pathname.startsWith("/_fonts")) return true;
 	if (pathname.startsWith("/.well-known/")) return true;
 	if (ROOT_STATIC_FILES.test(pathname)) return true;

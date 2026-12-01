@@ -15,6 +15,7 @@ describe("isKnownAppPath", () => {
 			"/profile/settings",
 			"/api/catalog/trending",
 			"/_nuxt/entry.js",
+			"/_i18n/a3f8ac63/en/messages.json",
 			"/robots.txt",
 		]) {
 			expect(isKnownAppPath(path), path).toBe(true);
