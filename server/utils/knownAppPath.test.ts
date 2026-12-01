@@ -29,6 +29,8 @@ describe("isKnownAppPath", () => {
 			"/wp-login.php",
 			"/xmlrpc.php",
 			"/totally/unknown/deep/path",
+			"/api/v1/users",
+			"/api/admin/config",
 		]) {
 			expect(isKnownAppPath(path), path).toBe(false);
 		}
