@@ -60,9 +60,7 @@ export function useSignInLocalePrompt() {
 		username?: string,
 	) {
 		const ref = doc(db, "users", user.uid);
-		const existingBefore = await getDoc(ref);
-		const wasNew = !existingBefore.exists();
-		await ensureUserProfile(db, user, {
+		const wasNew = await ensureUserProfile(db, user, {
 			username: username?.trim() || defaultUsername(user, email),
 			email,
 		});

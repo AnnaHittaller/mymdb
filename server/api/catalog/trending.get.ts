@@ -2,6 +2,7 @@ import { CACHE_DURATION } from "~/constants/movie";
 import type { MediaType } from "~/types/catalog";
 import type { TmdbMediaRow } from "~/server/utils/tmdbNormalize";
 import { toTrendingItem } from "~/server/utils/tmdbNormalize";
+import { catalogPageOrNull } from "~/utils/catalogPage";
 
 function trendingMediaType(query: Record<string, unknown>): MediaType | null {
 	const type = String(query.type ?? "")
@@ -19,7 +20,10 @@ export default defineCachedEventHandler(async (event) => {
 	}
 	try {
 		const query = getQuery(event)
-		const page = Number(query.page) || 1
+		const page = catalogPageOrNull(query.page)
+		if (page == null) {
+			throw createError({ statusCode: 400, message: "Page is out of range." })
+		}
 		const language = event.context.tmdbLanguage ?? resolveTmdbLanguage(event)
 		const config = useRuntimeConfig()
 		const headers = {

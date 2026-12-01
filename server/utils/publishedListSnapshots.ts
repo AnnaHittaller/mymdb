@@ -1,7 +1,13 @@
 import type { DocumentData } from "firebase-admin/firestore";
 import type { H3Event } from "h3";
+import type { SystemListId } from "../../types/list";
 import { toUserDocument } from "../../domain/user-document/vueFireStore";
-import { buildPublishedListSnapshot } from "../../domain/share/buildPublishedListSnapshot";
+import { parseSharedList } from "../../domain/collab/parseSharedList";
+import {
+	buildPublishedCollaborativeListSnapshot,
+	buildPublishedListSnapshot,
+} from "../../domain/share/buildPublishedListSnapshot";
+import { SHARED_LISTS_COLLECTION } from "../../types/collab";
 import { ShareListCapError, ShareListNotFoundError } from "../../domain/share/errors";
 import {
 	PUBLISHED_LISTS_COLLECTION,
@@ -16,6 +22,16 @@ const UUID_RE =
 
 export function isShareId(shareId: string): boolean {
 	return UUID_RE.test(shareId);
+}
+
+function normalizeStoredSystemListId(value: string): SystemListId | undefined {
+	if (value === "my-movies" || value === "favorites") {
+		return "my-movies";
+	}
+	if (value === "watch-next") {
+		return "watch-next";
+	}
+	return undefined;
 }
 
 function toPublicSnapshot(snapshot: PublishedListSnapshot): PublicPublishedListSnapshot {
@@ -44,7 +60,10 @@ function parseStoredSnapshot(data: DocumentData, shareId: string): PublishedList
 		sourceListName: row.sourceListName,
 		sourceListKind: row.sourceListKind,
 		...(typeof row.sourceSystemListId === "string"
-			? { sourceSystemListId: row.sourceSystemListId as "favorites" | "watch-next" }
+			? (() => {
+					const sourceSystemListId = normalizeStoredSystemListId(row.sourceSystemListId);
+					return sourceSystemListId ? { sourceSystemListId } : {};
+				})()
 			: {}),
 		items: row.items as PublishedListSnapshot["items"],
 	};
@@ -59,6 +78,13 @@ export async function loadOwnerUserDocument(uid: string, event?: H3Event) {
 	return toUserDocument(snapshot.data(), uid);
 }
 
+async function readSharedListForPublish(sharedListId: string, event?: H3Event) {
+	const db = useAdminFirestore(event);
+	const snap = await db.collection(SHARED_LISTS_COLLECTION).doc(sharedListId).get();
+	if (!snap.exists) return null;
+	return parseSharedList(snap.data());
+}
+
 export async function publishListSnapshot(
 	uid: string,
 	listId: string,
@@ -69,11 +95,29 @@ export async function publishListSnapshot(
 	if (!document) {
 		throw createError({ statusCode: 404, message: "User library not found." });
 	}
+	const list = document.lists.find((row) => row.id === listId);
 	const shareId = crypto.randomUUID();
 	const createdAt = new Date().toISOString();
 	let snapshot: PublishedListSnapshot;
 	try {
-		snapshot = buildPublishedListSnapshot(document, listId, shareId, createdAt);
+		if (list?.kind === "shared") {
+			const shared = await readSharedListForPublish(list.sharedListId, event);
+			if (!shared || !shared.memberUids.includes(uid)) {
+				throw new ShareListNotFoundError();
+			}
+			if (shared.ownerUid !== uid) {
+				throw createError({ statusCode: 403, message: "Only the list owner can publish a share link." });
+			}
+			snapshot = buildPublishedCollaborativeListSnapshot(
+				document,
+				listId,
+				shared,
+				shareId,
+				createdAt,
+			);
+		} else {
+			snapshot = buildPublishedListSnapshot(document, listId, shareId, createdAt);
+		}
 	} catch (error) {
 		if (error instanceof ShareListNotFoundError) {
 			throw createError({ statusCode: 404, message: error.message });

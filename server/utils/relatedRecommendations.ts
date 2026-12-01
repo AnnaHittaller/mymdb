@@ -1,4 +1,4 @@
-import type { MediaType } from '~/types/catalog'
+import type { MediaType, RelatedCard } from '~/types/catalog'
 import type { TmdbMediaRow } from '~/server/utils/tmdbNormalize'
 import { toCatalogCard } from '~/server/utils/tmdbNormalize'
 import { buildTmdbDiscoverMovieParams } from '~/server/utils/tmdbDiscoverQuery'
@@ -6,14 +6,7 @@ import { buildTmdbDiscoverTvParams } from '~/server/utils/tmdbDiscoverTvQuery'
 import { fetchTmdbKeywords } from '~/server/utils/tmdbKeywords'
 import { formatKeywordIdsForDiscover } from '~/utils/tmdbDiscoverKeywords'
 
-export type RelatedCard = {
-	id: number
-	mediaType: MediaType
-	title: string
-	poster: string | null
-	rating: number
-	genres: string[]
-}
+export type { RelatedCard }
 
 const RELATED_CAP = 20
 const RECOMMENDATION_SEGMENT_MAX = 8

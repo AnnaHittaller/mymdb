@@ -73,7 +73,10 @@ const sections = computed(() => [
 			<ul class="list-disc space-y-1 pl-5 text-fg-muted">
 				<li>{{ $t('legal.privacyStoresEmail') }}</li>
 				<li>{{ $t('legal.privacyStoresLists') }}</li>
+				<li>{{ $t('legal.privacyStoresCollaborative') }}</li>
+				<li>{{ $t('legal.privacyStoresSeen') }}</li>
 				<li>{{ $t('legal.privacyStoresPrefs') }}</li>
+				<li>{{ $t('legal.privacyProcessorsDtd') }}</li>
 				<li>{{ $t('legal.privacyStoresSession') }}</li>
 				<li>{{ $t('legal.privacyStoresOffline') }}</li>
 			</ul>
@@ -86,6 +89,7 @@ const sections = computed(() => [
 				<NuxtLink to="/profile" class="text-primary hover:underline">{{ $t('nav.profile') }}</NuxtLink>{{ $t('legal.privacyRightsEnd') }}
 			</p>
 			<p>{{ $t('legal.privacyShare') }}</p>
+			<p>{{ $t('legal.privacyCollaborative') }}</p>
 			<p>{{ $t('legal.privacyMinAge') }}</p>
 		</section>
 
@@ -164,9 +168,10 @@ const sections = computed(() => [
 				target="_blank"
 				rel="noopener noreferrer"
 				class="inline-block">
-				<img src="/tmdb-logo.svg" alt="TMDB" class="h-5 w-auto" />
+				<img src="/tmdb-logo.svg" alt="TMDB" class="h-5 w-auto" >
 			</a>
 			<p>{{ $t('legal.attributionFirebase') }}</p>
+			<p>{{ $t('legal.attributionDtd') }}</p>
 		</section>
 
 		<section id="contact" class="scroll-mt-8 space-y-3">

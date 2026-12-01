@@ -1,4 +1,4 @@
-import type { MaybeRefOrGetter } from "vue";
+import { computed, reactive, toValue, type MaybeRefOrGetter } from "vue";
 import type { UserMovie } from "~/types/movie";
 import {
 	defaultLibraryListFilterState,
@@ -7,11 +7,14 @@ import {
 	type LibraryListFilterState,
 } from "~/utils/filterLibraryMovies";
 
-export function useLibraryListFilters(movies: MaybeRefOrGetter<UserMovie[]>) {
+export function useLibraryListFilters(
+	movies: MaybeRefOrGetter<UserMovie[]>,
+	seenKeys: MaybeRefOrGetter<readonly string[]> = () => [],
+) {
 	const state = reactive<LibraryListFilterState>(defaultLibraryListFilterState());
 
 	const filteredMovies = computed(() =>
-		filterLibraryMovies(toValue(movies), state),
+		filterLibraryMovies(toValue(movies), state, toValue(seenKeys)),
 	);
 
 	const filtersActive = computed(() => libraryListFiltersActive(state));

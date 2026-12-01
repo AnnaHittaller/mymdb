@@ -22,7 +22,7 @@ function loginForm(page: import("@playwright/test").Page) {
 }
 
 test.describe("critical path (email/password, no Google popup)", () => {
-	test.beforeEach(({}, testInfo) => {
+	test.beforeEach((_fixtures, testInfo) => {
 		testInfo.skip(
 			!process.env.NUXT_API_BEARER_TOKEN,
 			"Set TMDB vars in .env (NUXT_API_BEARER_TOKEN, etc.) for movie pages.",
@@ -64,9 +64,9 @@ test.describe("critical path (email/password, no Google popup)", () => {
 		await expect(page.getByRole("heading", { name: "Save to list" })).toBeVisible({
 			timeout: 15_000,
 		});
-		await page.getByRole("button", { name: "Favorites", exact: true }).click();
+		await page.getByRole("button", { name: "My movies", exact: true }).click();
 		await page.keyboard.press("Escape");
-		await expect(page.getByRole("button", { name: "Add to favorites" })).toBeHidden({
+		await expect(page.getByRole("button", { name: "Add to Watch next" })).toBeVisible({
 			timeout: 15_000,
 		});
 	});

@@ -19,6 +19,9 @@ export const BACKDROP_IMAGE_URL = "https://image.tmdb.org/t/p/w1280";
 
 export const PROFILE_IMAGE_URL = "https://image.tmdb.org/t/p/w185";
 
+/** Streaming provider logos on detail pages (~text-3xl / md:text-4xl). */
+export const PROVIDER_LOGO_IMAGE_URL = "https://image.tmdb.org/t/p/w92";
+
 export const CACHE_DURATION = 1000 * 60 * 60 * 24; // 24 hours
 
 /** Ids sent in one catalog summary request. */

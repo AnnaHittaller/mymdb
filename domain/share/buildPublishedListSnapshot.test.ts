@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { buildPublishedListSnapshot } from "./buildPublishedListSnapshot";
+import { buildPublishedCollaborativeListSnapshot, buildPublishedListSnapshot } from "./buildPublishedListSnapshot";
 import { ShareListNotFoundError } from "./errors";
 import { DEFAULT_CATALOG_PREFS } from "../user-document/catalogPrefs";
 import { defaultSystemLists, migrateUserDocumentV2 } from "../user-document/migrateV2";
-import { FAVORITES_LIST_ID } from "../user-document/listConstants";
+import { MY_MOVIES_LIST_ID, MY_MOVIES_SEED_NAME } from "../user-document/listConstants";
 import type { UserDocumentData } from "../user-document/types";
 import type { UserMovie } from "../../types/movie";
 
@@ -30,20 +30,20 @@ describe("buildPublishedListSnapshot", () => {
 				rating: 8.2,
 				poster: "/99.jpg",
 				seen: false,
-				memberships: [{ listId: FAVORITES_LIST_ID, joinedAt }],
+				memberships: [{ listId: MY_MOVIES_LIST_ID, joinedAt }],
 			},
 		];
 		const snapshot = buildPublishedListSnapshot(
 			user(movies),
-			FAVORITES_LIST_ID,
+			MY_MOVIES_LIST_ID,
 			"share-abc",
 			"2025-06-02T00:00:00.000Z",
 		);
 		expect(snapshot.shareId).toBe("share-abc");
 		expect(snapshot.ownerDisplayName).toBe("anna");
-		expect(snapshot.sourceListName).toBe("Favorites");
+		expect(snapshot.sourceListName).toBe(MY_MOVIES_SEED_NAME);
 		expect(snapshot.sourceListKind).toBe("system");
-		expect(snapshot.sourceSystemListId).toBe(FAVORITES_LIST_ID);
+		expect(snapshot.sourceSystemListId).toBe(MY_MOVIES_LIST_ID);
 		expect(snapshot.items).toEqual([
 			{
 				id: "99",
@@ -52,6 +52,56 @@ describe("buildPublishedListSnapshot", () => {
 				poster: "/99.jpg",
 				rating: 8.2,
 			},
+		]);
+	});
+
+	it("does not publish a collaborative pointer from local memberships", () => {
+		expect(() =>
+			buildPublishedListSnapshot(
+				user([], [
+					...defaultSystemLists(),
+					{
+						id: "local-shared",
+						kind: "shared",
+						sharedListId: "shared-1",
+						name: "Together",
+						renamable: false,
+						createdAt: new Date(0),
+					},
+				]),
+				"local-shared",
+				"share-abc",
+				"2025-06-02T00:00:00.000Z",
+			),
+		).toThrow(ShareListNotFoundError);
+	});
+
+	it("publishes a snapshot from shared list items", () => {
+		const document = user([], [
+			...defaultSystemLists(),
+			{
+				id: "local-shared",
+				kind: "shared",
+				sharedListId: "shared-1",
+				name: "Together",
+				renamable: false,
+				createdAt: new Date(0),
+			},
+		]);
+		const snapshot = buildPublishedCollaborativeListSnapshot(
+			document,
+			"local-shared",
+			{
+				name: "Team queue",
+				items: [{ id: "42", mediaType: "movie", title: "Answer", poster: null, rating: 7, addedAt: "", addedByUid: "u" }],
+			},
+			"share-collab",
+			"2025-06-02T00:00:00.000Z",
+		);
+		expect(snapshot.sourceListKind).toBe("custom");
+		expect(snapshot.sourceListName).toBe("Team queue");
+		expect(snapshot.items).toEqual([
+			{ id: "42", mediaType: "movie", title: "Answer", poster: null, rating: 7 },
 		]);
 	});
 

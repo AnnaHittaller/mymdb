@@ -30,8 +30,8 @@ const genreClass = computed(() =>
 	<div
 		v-if="showReleaseDate"
 		:class="align === 'center'
-			? 'flex min-w-0 w-full flex-1 flex-col items-center gap-1.5'
-			: 'flex min-w-0 flex-1 flex-col gap-1.5'">
+			? 'flex min-h-0 min-w-0 w-full flex-1 flex-col items-center gap-1.5'
+			: 'flex min-h-0 min-w-0 flex-1 flex-col gap-1.5'">
 		<p :class="metaLineClass">
 			<span class="inline-flex items-center gap-1">
 				<UIcon

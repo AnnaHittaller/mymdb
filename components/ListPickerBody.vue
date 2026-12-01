@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { CollaborativeListView } from "~/types/collab";
 import type { UserList } from "~/types/list";
 import { systemListDisplayName } from "~/utils/systemListDisplayName";
 
@@ -7,6 +8,7 @@ const { t } = useI18n();
 defineProps<{
 	lists: UserList[];
 	isMember: (listId: string) => boolean;
+	sharedView?: (list: UserList) => CollaborativeListView | null | undefined;
 }>();
 
 const emit = defineEmits<{
@@ -21,14 +23,20 @@ const emit = defineEmits<{
 			v-for="list in lists"
 			:key="list.id"
 			type="button"
-			class="cursor-pointer rounded-lg border px-3 py-3 text-left text-lg font-medium transition-colors"
+			class="flex w-full cursor-pointer items-center gap-2 rounded-lg border px-3 py-3 text-left text-lg font-medium transition-colors"
 			:class="
 				isMember(list.id)
 					? 'border-primary bg-primary/5 text-fg-default hover:bg-primary/10'
 					: 'border-border-default text-fg-default hover:border-primary/60 hover:bg-surface-overlay'
 			"
 			@click="emit('toggle', list.id)">
-			{{ systemListDisplayName(list, t) }}
+			<span class="min-w-0 truncate">{{ systemListDisplayName(list, t) }}</span>
+			<SharedListChrome
+				v-if="list.kind === 'shared'"
+				class="ml-auto shrink-0"
+				size="sm"
+				:show-badge="false"
+				:view="sharedView?.(list) ?? null" />
 		</button>
 		<UButton
 			variant="outline"

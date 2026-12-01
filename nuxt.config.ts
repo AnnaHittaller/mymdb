@@ -74,6 +74,7 @@ export default defineNuxtConfig({
         { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' },
       ],
       meta: [
+        { name: 'color-scheme', content: 'dark' },
         { name: 'theme-color', content: '#101010' },
         { name: 'apple-mobile-web-app-capable', content: 'yes' },
         { name: 'apple-mobile-web-app-status-bar-style', content: 'black-translucent' },
@@ -143,7 +144,6 @@ export default defineNuxtConfig({
     },
     devOptions: {
       enabled: true,
-      type: 'module',
     },
   },
 
@@ -163,6 +163,8 @@ export default defineNuxtConfig({
 
   colorMode: {
     preference: 'dark',
+    fallback: 'dark',
+    classSuffix: '',
   },
 
   icon: {
@@ -214,6 +216,7 @@ export default defineNuxtConfig({
      apiKey: process.env.NUXT_API_KEY,
      apiBaseUrl: process.env.NUXT_API_BASE_URL,
      apiBearerToken: process.env.NUXT_API_BEARER_TOKEN,
+     dtdApiKey: process.env.DTD_API_KEY,
      public: {},
    },
 
@@ -224,9 +227,9 @@ export default defineNuxtConfig({
     baseUrl: process.env.URL || 'https://mymdb-my-movie-watchlist.netlify.app',
     langDir: 'locales',
     locales: [
-      { code: 'en', language: 'en-US', name: 'English', files: ['en.json'] },
-      { code: 'de', language: 'de-DE', name: 'Deutsch', files: ['de.json'] },
-      { code: 'hu', language: 'hu-HU', name: 'Magyar', files: ['hu.json'] },
+      { code: 'en', language: 'en-US', name: 'English', files: ['en.json', 'dtd.en.json'] },
+      { code: 'de', language: 'de-DE', name: 'Deutsch', files: ['de.json', 'dtd.de.json'] },
+      { code: 'hu', language: 'hu-HU', name: 'Magyar', files: ['hu.json', 'dtd.hu.json'] },
     ],
     detectBrowserLanguage: {
       useCookie: true,
@@ -245,6 +248,7 @@ export default defineNuxtConfig({
         '/**': {
           headers: {
             'Content-Security-Policy': productionTrailerCsp,
+            'X-Robots-Tag': 'noindex, nofollow',
           },
         },
       }

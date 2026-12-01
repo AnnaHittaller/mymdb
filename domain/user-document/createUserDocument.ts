@@ -2,18 +2,21 @@ import type { MediaType } from "../../types/catalog";
 import type { UserList } from "../../types/list";
 import type { UserMovie } from "../../types/movie";
 import { catalogKey, defaultMediaType } from "../../utils/catalogKey";
+import { normalizeSeenKeys } from "./seenKeys";
 import { formatMovieRating } from "../../utils/formatMovieRating";
 import {
-	FAVORITES_LIST_ID,
 	ListCapError,
 	ListCountCapError,
-	MAX_CUSTOM_LISTS,
 	MAX_LIST_NAME_LENGTH,
 	MIN_LIST_NAME_LENGTH,
+	MY_MOVIES_LIST_ID,
 	WATCH_NEXT_LIST_ID,
 } from "./listConstants";
+import { cloneList } from "../collab/cloneList";
+import { findSharedPointer } from "../collab/pointers";
 import {
 	entryKey,
+	hasCustomListRoom,
 	hasListMembership,
 	joinedAtMillis,
 	listsInDisplayOrder,
@@ -31,6 +34,11 @@ import {
 	DEFAULT_CATALOG_PREFS,
 	normalizeCatalogPrefs,
 } from "./catalogPrefs";
+import {
+	type TriggerWarningPrefs,
+	DEFAULT_TRIGGER_WARNING_PREFS,
+	normalizeTriggerWarningPrefs,
+} from "./triggerWarningPrefs";
 import { DEFAULT_APP_LOCALE, normalizeAppLocale, type AppLocale } from "../locale/appLocale";
 import type { UserDocumentData, UserDocumentStore } from "./types";
 
@@ -202,6 +210,44 @@ function removeMembership(movie: UserMovie, listId: string): UserMovie {
 	};
 }
 
+function setDedicatedListMembership(
+	document: UserDocumentData,
+	listId: string,
+	payload: ToggleMoviePayload,
+	add: boolean,
+): UserDocumentData {
+	const inList = document.movies.some(
+		(movie) =>
+			matchesEntry(movie, payload.id, payload.mediaType) && hasListMembership(movie, listId),
+	);
+	if (add === inList) {
+		return document;
+	}
+	if (!add) {
+		const id = payload.id;
+		const mediaType = payload.mediaType;
+		const nextMovies: UserMovie[] = [];
+		for (const movie of document.movies) {
+			if (!matchesEntry(movie, id, mediaType) || !hasListMembership(movie, listId)) {
+				nextMovies.push(movie);
+				continue;
+			}
+			const stripped = removeMembership(movie, listId);
+			if (stripped.memberships.length > 0) {
+				nextMovies.push(stripped);
+			}
+		}
+		return { ...document, movies: nextMovies };
+	}
+	if (countInList(document.movies, listId) >= 200) {
+		throw new ListCapError(listId);
+	}
+	const { movies, index } = upsertCatalogRow(document.movies, payload);
+	const movie = addMembership(movies[index]!, listId);
+	const nextMovies = movies.map((row, i) => (i === index ? movie : row));
+	return { ...document, movies: nextMovies };
+}
+
 export function createUserDocument(store: UserDocumentStore) {
 	let snapshot = store.current() ? migrateUserDocumentV2(store.current()!) : null;
 	const listeners = new Set<() => void>();
@@ -224,8 +270,12 @@ export function createUserDocument(store: UserDocumentStore) {
 		theme: () => snapshot?.theme ?? "",
 		locale: () => normalizeAppLocale(snapshot?.locale ?? DEFAULT_APP_LOCALE),
 		catalogPrefs: () => snapshot?.catalogPrefs ?? { ...DEFAULT_CATALOG_PREFS },
+		triggerWarningPrefs: () =>
+			snapshot?.triggerWarningPrefs ?? { ...DEFAULT_TRIGGER_WARNING_PREFS },
 		listById: (listId: string): UserList | undefined =>
 			snapshot?.lists.find((list) => list.id === listId),
+		listBySharedListId: (sharedListId: string): UserList | undefined =>
+			snapshot ? findSharedPointer(snapshot.lists, sharedListId) : undefined,
 		isInList: (listId: string, id: string, mediaType?: MediaType) =>
 			(snapshot?.movies ?? []).some(
 				(movie) => matchesEntry(movie, id, mediaType) && hasListMembership(movie, listId),
@@ -234,15 +284,36 @@ export function createUserDocument(store: UserDocumentStore) {
 			(snapshot?.movies ?? []).some(
 				(movie) => matchesEntry(movie, id, mediaType) && movie.memberships.length > 0,
 			),
-		isInFavorites: (id: string, mediaType?: MediaType) =>
+		isInMyMovies: (id: string, mediaType?: MediaType) =>
 			(snapshot?.movies ?? []).some(
 				(movie) =>
-					matchesEntry(movie, id, mediaType) && hasListMembership(movie, FAVORITES_LIST_ID),
+					matchesEntry(movie, id, mediaType) && hasListMembership(movie, MY_MOVIES_LIST_ID),
 			),
+		isInWatchNext: (id: string, mediaType?: MediaType) =>
+			(snapshot?.movies ?? []).some(
+				(movie) =>
+					matchesEntry(movie, id, mediaType) && hasListMembership(movie, WATCH_NEXT_LIST_ID),
+			),
+		seenKeys: () => normalizeSeenKeys(snapshot?.seenKeys),
+		isSeen: (id: string, mediaType?: MediaType) =>
+			normalizeSeenKeys(snapshot?.seenKeys).includes(catalogKey(id, mediaType)),
+		setSeen: (payload: ToggleMoviePayload, seen: boolean) =>
+			store.transact((document) => {
+				const currentDoc = requireDocument(document);
+				const key = catalogKey(payload.id, payload.mediaType);
+				const keys = normalizeSeenKeys(currentDoc.seenKeys);
+				const already = keys.includes(key);
+				if (seen === already) {
+					return currentDoc;
+				}
+				const nextKeys = seen ? [...keys, key] : keys.filter((entry) => entry !== key);
+				return { ...currentDoc, seenKeys: normalizeSeenKeys(nextKeys) };
+			}),
 		toggleListMembership: (listId: string, payload: ToggleMoviePayload) =>
 			store.transact((document) => {
 				const currentDoc = requireDocument(document);
-				if (!currentDoc.lists.some((list) => list.id === listId)) {
+				const list = currentDoc.lists.find((entry) => entry.id === listId);
+				if (!list || list.kind === "shared") {
 					return currentDoc;
 				}
 				const { movies, index } = upsertCatalogRow(currentDoc.movies, payload);
@@ -266,6 +337,10 @@ export function createUserDocument(store: UserDocumentStore) {
 		removeFromList: (listId: string, id: string, mediaType?: MediaType) =>
 			store.transact((document) => {
 				const currentDoc = requireDocument(document);
+				const list = currentDoc.lists.find((entry) => entry.id === listId);
+				if (list?.kind === "shared") {
+					return currentDoc;
+				}
 				const nextMovies: UserMovie[] = [];
 				for (const movie of currentDoc.movies) {
 					if (!matchesEntry(movie, id, mediaType) || !hasListMembership(movie, listId)) {
@@ -279,40 +354,15 @@ export function createUserDocument(store: UserDocumentStore) {
 				}
 				return { ...currentDoc, movies: nextMovies };
 			}),
-		setFavorites: (payload: ToggleMoviePayload, add: boolean) =>
+		setMyMovies: (payload: ToggleMoviePayload, add: boolean) =>
 			store.transact((document) => {
 				const currentDoc = requireDocument(document);
-				const inFavorites = currentDoc.movies.some(
-					(movie) =>
-						matchesEntry(movie, payload.id, payload.mediaType)
-						&& hasListMembership(movie, FAVORITES_LIST_ID),
-				);
-				if (add === inFavorites) {
-					return currentDoc;
-				}
-				if (!add) {
-					const id = payload.id;
-					const mediaType = payload.mediaType;
-					const nextMovies: UserMovie[] = [];
-					for (const movie of currentDoc.movies) {
-						if (!matchesEntry(movie, id, mediaType) || !hasListMembership(movie, FAVORITES_LIST_ID)) {
-							nextMovies.push(movie);
-							continue;
-						}
-						const stripped = removeMembership(movie, FAVORITES_LIST_ID);
-						if (stripped.memberships.length > 0) {
-							nextMovies.push(stripped);
-						}
-					}
-					return { ...currentDoc, movies: nextMovies };
-				}
-				if (countInList(currentDoc.movies, FAVORITES_LIST_ID) >= 200) {
-					throw new ListCapError(FAVORITES_LIST_ID);
-				}
-				const { movies, index } = upsertCatalogRow(currentDoc.movies, payload);
-				const movie = addMembership(movies[index]!, FAVORITES_LIST_ID);
-				const nextMovies = movies.map((row, i) => (i === index ? movie : row));
-				return { ...currentDoc, movies: nextMovies };
+				return setDedicatedListMembership(currentDoc, MY_MOVIES_LIST_ID, payload, add);
+			}),
+		setWatchNext: (payload: ToggleMoviePayload, add: boolean) =>
+			store.transact((document) => {
+				const currentDoc = requireDocument(document);
+				return setDedicatedListMembership(currentDoc, WATCH_NEXT_LIST_ID, payload, add);
 			}),
 		createList: (name: string) =>
 			store.transact((document) => {
@@ -321,8 +371,7 @@ export function createUserDocument(store: UserDocumentStore) {
 				if (trimmed.length < MIN_LIST_NAME_LENGTH || trimmed.length > MAX_LIST_NAME_LENGTH) {
 					throw new Error("Invalid list name");
 				}
-				const customCount = currentDoc.lists.filter((list) => list.kind === "custom").length;
-				if (customCount >= MAX_CUSTOM_LISTS) {
+				if (!hasCustomListRoom(currentDoc.lists)) {
 					throw new ListCountCapError();
 				}
 				const list: UserList = {
@@ -356,7 +405,7 @@ export function createUserDocument(store: UserDocumentStore) {
 			store.transact((document) => {
 				const currentDoc = requireDocument(document);
 				const list = currentDoc.lists.find((entry) => entry.id === listId);
-				if (!list || list.kind === "system") {
+				if (list?.kind !== "custom") {
 					return currentDoc;
 				}
 				const nextMovies: UserMovie[] = [];
@@ -372,6 +421,39 @@ export function createUserDocument(store: UserDocumentStore) {
 					movies: nextMovies,
 				};
 			}),
+		cloneCustomList: async (sourceListId: string, name: string) => {
+			let outcome: { listId: string; skippedCap: number } | undefined;
+			await store.transact((document) => {
+				const currentDoc = requireDocument(document);
+				const source = currentDoc.lists.find((entry) => entry.id === sourceListId);
+				if (source?.kind !== "custom") {
+					throw new Error("Invalid list");
+				}
+				const listId = newCustomListId();
+				const now = new Date();
+				const items = moviesInListOf(currentDoc.movies, sourceListId).map((movie) => ({
+					id: movie.id,
+					mediaType: movie.mediaType,
+					title: movie.title,
+					poster: movie.poster,
+					rating: movie.rating,
+				}));
+				const cloned = cloneList({
+					lists: currentDoc.lists,
+					movies: currentDoc.movies,
+					items,
+					name,
+					listId,
+					now,
+				});
+				outcome = { listId: cloned.listId, skippedCap: cloned.skippedCap };
+				return { ...currentDoc, lists: cloned.lists, movies: cloned.movies };
+			});
+			if (!outcome) {
+				throw new Error("Could not duplicate list");
+			}
+			return outcome;
+		},
 		setTheme: (theme: string) =>
 			store.transact((document) => {
 				const current = requireDocument(document);
@@ -401,6 +483,16 @@ export function createUserDocument(store: UserDocumentStore) {
 					return current;
 				}
 				return { ...current, catalogPrefs: next };
+			}),
+		setTriggerWarningPrefs: (patch: Partial<TriggerWarningPrefs>) =>
+			store.transact((document) => {
+				const current = requireDocument(document);
+				const previous = current.triggerWarningPrefs ?? { ...DEFAULT_TRIGGER_WARNING_PREFS };
+				const next = normalizeTriggerWarningPrefs({ ...previous, ...patch });
+				if (previous.topicIds.join(",") === next.topicIds.join(",")) {
+					return current;
+				}
+				return { ...current, triggerWarningPrefs: next };
 			}),
 		setUsername: (username: string) =>
 			store.transact((document) => {

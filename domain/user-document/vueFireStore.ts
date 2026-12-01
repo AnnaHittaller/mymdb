@@ -1,14 +1,22 @@
-import { doc, runTransaction, type Firestore } from "firebase/firestore";
+import { doc, runTransaction, type DocumentData, type Firestore, type UpdateData } from "firebase/firestore";
 import { watch, type Ref } from "vue";
-import type { UserList } from "../../types/list";
-import type { ListMembership } from "../../types/list";
+import type { UserList, ListMembership } from "../../types/list";
+
 import type { UserMovie } from "../../types/movie";
 import type { MediaType } from "../../types/catalog";
 import { migrateUserDocumentV2, parseMembershipsFromFirestore } from "./migrateV2";
 import { reconcileWatchlistMovies } from "./reconcileWatchlist";
 import { SCHEMA_VERSION_V2 } from "./listConstants";
 import { DEFAULT_CATALOG_PREFS, normalizeCatalogPrefs } from "./catalogPrefs";
+import { DEFAULT_TRIGGER_WARNING_PREFS, normalizeTriggerWarningPrefs } from "./triggerWarningPrefs";
 import { DEFAULT_APP_LOCALE, normalizeAppLocale } from "../locale/appLocale";
+import {
+	LIBRARY_REWRITE_REFUSED,
+	metadataOnlyPatch,
+	savedMoviesWereDropped,
+	savedSeenKeysWereDropped,
+} from "./libraryWriteGuard";
+import { normalizeSeenKeys } from "./seenKeys";
 import type { UserDocumentData, UserDocumentStore } from "./types";
 
 function storedMediaType(value: unknown): MediaType | undefined {
@@ -35,13 +43,36 @@ function toUserList(value: unknown): UserList | null {
 	if (!value || typeof value !== "object") return null;
 	const row = value as Record<string, unknown>;
 	if (typeof row.id !== "string" || typeof row.name !== "string") return null;
+	const createdAt = toDate(row.createdAt);
+	if (row.kind === "shared") {
+		if (typeof row.sharedListId !== "string" || !row.sharedListId.trim()) return null;
+		return {
+			id: row.id,
+			kind: "shared",
+			sharedListId: row.sharedListId,
+			name: row.name,
+			renamable: false,
+			createdAt,
+		};
+	}
 	const kind = row.kind === "custom" ? "custom" : "system";
 	return {
 		id: row.id,
 		kind,
 		name: row.name,
 		renamable: row.renamable !== false,
-		createdAt: toDate(row.createdAt),
+		createdAt,
+	};
+}
+
+export function toStoredList(list: UserList) {
+	return {
+		id: list.id,
+		kind: list.kind,
+		name: list.name,
+		renamable: list.renamable,
+		createdAt: toDate(list.createdAt),
+		...(list.kind === "shared" ? { sharedListId: list.sharedListId } : {}),
 	};
 }
 
@@ -107,8 +138,12 @@ export function toUserDocument(data: unknown, uid: string): UserDocumentData | n
 		catalogPrefs: record.catalogPrefs
 			? normalizeCatalogPrefs(record.catalogPrefs)
 			: { ...DEFAULT_CATALOG_PREFS },
+		triggerWarningPrefs: record.triggerWarningPrefs
+			? normalizeTriggerWarningPrefs(record.triggerWarningPrefs)
+			: { ...DEFAULT_TRIGGER_WARNING_PREFS },
 		lists: lists ?? [],
 		movies,
+		seenKeys: normalizeSeenKeys(record.seenKeys),
 	};
 	return migrateUserDocumentV2(base);
 }
@@ -120,7 +155,7 @@ function serializeMembership(membership: ListMembership) {
 	};
 }
 
-function serialize(document: UserDocumentData) {
+export function serializeUserDocument(document: UserDocumentData) {
 	const migrated = migrateUserDocumentV2(document);
 	return {
 		schemaVersion: SCHEMA_VERSION_V2,
@@ -130,13 +165,8 @@ function serialize(document: UserDocumentData) {
 		theme: migrated.theme,
 		locale: migrated.locale ?? DEFAULT_APP_LOCALE,
 		catalogPrefs: migrated.catalogPrefs,
-		lists: migrated.lists.map((list) => ({
-			id: list.id,
-			kind: list.kind,
-			name: list.name,
-			renamable: list.renamable,
-			createdAt: toDate(list.createdAt),
-		})),
+		triggerWarningPrefs: migrated.triggerWarningPrefs ?? { ...DEFAULT_TRIGGER_WARNING_PREFS },
+		lists: migrated.lists.map(toStoredList),
 		movies: reconcileWatchlistMovies(migrated.movies).map((movie) => {
 			const { mediaType, next, timestamp, ...rest } = movie;
 			return {
@@ -146,6 +176,7 @@ function serialize(document: UserDocumentData) {
 				seen: movie.seen,
 			};
 		}),
+		seenKeys: normalizeSeenKeys(migrated.seenKeys),
 	};
 }
 
@@ -185,9 +216,25 @@ export function createVueFireUserDocumentStore(
 			const ref = doc(db, "users", uid);
 			await runTransaction(db, async (transaction) => {
 				const snap = await transaction.get(ref);
-				const latest = snap.exists() ? toUserDocument(snap.data(), uid) : null;
+				const raw = snap.exists() ? snap.data() : null;
+				const latest = raw ? toUserDocument(raw, uid) : null;
+				if (savedMoviesWereDropped(raw, latest?.movies.length ?? 0)) {
+					throw new Error(LIBRARY_REWRITE_REFUSED);
+				}
+				if (savedSeenKeysWereDropped(raw, latest?.seenKeys?.length ?? 0)) {
+					throw new Error(LIBRARY_REWRITE_REFUSED);
+				}
 				const next = migrateUserDocumentV2(update(latest));
-				transaction.set(ref, serialize(next), { merge: true });
+				if (latest) {
+					const patch = metadataOnlyPatch(serializeUserDocument(latest), serializeUserDocument(next));
+					if (patch) {
+						if (Object.keys(patch).length > 0) {
+							transaction.update(ref, patch as UpdateData<DocumentData>);
+						}
+						return;
+					}
+				}
+				transaction.set(ref, serializeUserDocument(next), { merge: true });
 			});
 		},
 		dispose: stop,

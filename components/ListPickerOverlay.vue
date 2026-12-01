@@ -1,7 +1,10 @@
 <script setup lang="ts">
 import { browsingDrawerUi, browsingSlideoverUi } from "~/constants/browsingOverlayUi";
 import type { ToggleMoviePayload } from "~/domain/user-document/createUserDocument";
+import { sharedListHasItem } from "~/domain/collab/pointers";
+import type { CollaborativeListView } from "~/types/collab";
 import type { MediaType } from "~/types/catalog";
+import type { UserList } from "~/types/list";
 import { defaultMediaType } from "~/utils/catalogKey";
 
 const props = defineProps<{
@@ -11,8 +14,33 @@ const props = defineProps<{
 
 const open = defineModel<boolean>("open", { default: false });
 
-const { lists, isInList, toggleListMembership } = useUserDocument();
+const { lists, isInList, toggleListMembership, listById } = useUserDocument();
 const { notifyListError } = useListCapToast();
+const collabApi = useCollabApi();
+
+const sharedViews = ref(new Map<string, CollaborativeListView | null>());
+
+const sharedListIds = computed(() =>
+	lists.value
+		.filter((list): list is UserList & { kind: "shared" } => list.kind === "shared")
+		.map((list) => list.sharedListId),
+);
+
+function onSharedViewUpdate(sharedListId: string, view: CollaborativeListView | null) {
+	const next = new Map(sharedViews.value);
+	next.set(sharedListId, view);
+	sharedViews.value = next;
+}
+
+function isInSharedList(list: UserList, id: string, mediaType: MediaType) {
+	if (list.kind !== "shared") return false;
+	return sharedListHasItem(sharedViews.value.get(list.sharedListId)?.items, id, mediaType);
+}
+
+function sharedViewForList(list: UserList) {
+	if (list.kind !== "shared") return null;
+	return sharedViews.value.get(list.sharedListId) ?? null;
+}
 
 const isDesktop = useIsDesktop();
 const createOpen = ref(false);
@@ -31,7 +59,11 @@ function membershipSnapshot(): Set<string> {
 	const mediaType = resolvedMediaType.value;
 	const next = new Set<string>();
 	for (const list of lists.value) {
-		if (isInList(list.id, id, mediaType)) {
+		if (list.kind === "shared") {
+			if (isInSharedList(list, id, mediaType)) {
+				next.add(list.id);
+			}
+		} else if (isInList(list.id, id, mediaType)) {
 			next.add(list.id);
 		}
 	}
@@ -69,10 +101,22 @@ async function flushPendingMembership() {
 		const touched = new Set([...base, ...pending]);
 		for (const listId of touched) {
 			if (base.has(listId) === pending.has(listId)) continue;
+			const list = listById(listId);
 			try {
-				await toggleListMembership(listId, props.moviePayload);
+				if (list?.kind === "shared") {
+					const mediaType = resolvedMediaType.value;
+					if (pending.has(listId)) {
+						await collabApi.addItem(list.sharedListId, props.moviePayload);
+					} else {
+						await collabApi.removeItem(list.sharedListId, props.moviePayload.id, mediaType);
+					}
+				} else {
+					await toggleListMembership(listId, props.moviePayload);
+				}
 			} catch (error) {
-				notifyListError(error);
+				if (!notifyListError(error)) {
+					collabApi.notifyError(error, "lists.collab.itemError");
+				}
 			}
 		}
 	} finally {
@@ -98,6 +142,11 @@ function onCreateList(listId: string) {
 </script>
 
 <template>
+	<ListPickerSharedSync
+		v-for="sharedListId in sharedListIds"
+		:key="sharedListId"
+		:shared-list-id="sharedListId"
+		@update="onSharedViewUpdate" />
 	<USlideover
 		v-if="isDesktop"
 		v-model:open="open"
@@ -108,6 +157,7 @@ function onCreateList(listId: string) {
 			<ListPickerBody
 				:lists="flyoutLists"
 				:is-member="isMemberPending"
+				:shared-view="sharedViewForList"
 				@toggle="togglePending"
 				@create="createOpen = true" />
 		</template>
@@ -123,6 +173,7 @@ function onCreateList(listId: string) {
 				class="py-4"
 				:lists="flyoutLists"
 				:is-member="isMemberPending"
+				:shared-view="sharedViewForList"
 				@toggle="togglePending"
 				@create="createOpen = true" />
 		</template>

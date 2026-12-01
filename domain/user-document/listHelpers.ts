@@ -1,12 +1,18 @@
-import type { UserList } from "../../types/list";
-import type { ListMembership } from "../../types/list";
+import type { UserList, ListMembership } from "../../types/list";
+
 import type { UserMovie } from "../../types/movie";
 import type { MediaType } from "../../types/catalog";
 import { catalogKey, defaultMediaType } from "../../utils/catalogKey";
 import {
-	FAVORITES_LIST_ID,
+	LEGACY_FAVORITES_LIST_ID,
+	MAX_CUSTOM_LISTS,
+	MY_MOVIES_LIST_ID,
 	WATCH_NEXT_LIST_ID,
 } from "./listConstants";
+
+const LEGACY_LIST_PATH_ALIASES = new Map<string, string>([
+	[LEGACY_FAVORITES_LIST_ID, MY_MOVIES_LIST_ID],
+]);
 
 export function joinedAtMillis(membership: ListMembership): number {
 	const value = membership.joinedAt;
@@ -45,16 +51,51 @@ export function membershipJoinedAt(movie: UserMovie, listId: string): Date | und
 	return movie.memberships.find((m) => m.listId === listId)?.joinedAt;
 }
 
+function createdAtMillis(list: UserList): number {
+	return list.createdAt instanceof Date ? list.createdAt.getTime() : 0;
+}
+
+export function countsTowardCustomListCap(list: UserList): boolean {
+	return list.kind === "custom" || list.kind === "shared";
+}
+
+export function customListCapCount(lists: readonly UserList[]): number {
+	let count = 0;
+	for (const list of lists) {
+		if (countsTowardCustomListCap(list)) count += 1;
+	}
+	return count;
+}
+
+export function hasCustomListRoom(lists: readonly UserList[]): boolean {
+	return customListCapCount(lists) < MAX_CUSTOM_LISTS;
+}
+
+export const COLLABORATIVE_LIST_ID_RE =
+	/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+export function isCollaborativeListId(value: string): boolean {
+	return COLLABORATIVE_LIST_ID_RE.test(value.trim());
+}
+
+export function collaborativeListPath(sharedListId: string): string {
+	return `/lists/c/${sharedListId}`;
+}
+
 export function listsInDisplayOrder(lists: UserList[]): UserList[] {
-	const favorites = lists.find((l) => l.id === FAVORITES_LIST_ID);
 	const watchNext = lists.find((l) => l.id === WATCH_NEXT_LIST_ID);
-	const custom = lists
-		.filter((l) => l.kind === "custom")
-		.sort((a, b) => joinedAtMillis({ listId: "", joinedAt: a.createdAt }) - joinedAtMillis({ listId: "", joinedAt: b.createdAt }));
+	const myMovies = lists.find((l) => l.id === MY_MOVIES_LIST_ID);
+	const personal = lists
+		.filter((list) => list.kind === "custom" || list.kind === "shared")
+		.sort((a, b) => {
+			const delta = createdAtMillis(a) - createdAtMillis(b);
+			if (delta !== 0) return delta;
+			return a.id.localeCompare(b.id);
+		});
 	const result: UserList[] = [];
-	if (favorites) result.push(favorites);
 	if (watchNext) result.push(watchNext);
-	return [...result, ...custom];
+	if (myMovies) result.push(myMovies);
+	return [...result, ...personal];
 }
 
 export function pickerLists(lists: UserList[]): UserList[] {
@@ -70,10 +111,6 @@ export function slugifyListTitle(name: string): string {
 		.replace(/^-+|-+$/g, "");
 }
 
-function createdAtMillis(list: UserList): number {
-	return list.createdAt instanceof Date ? list.createdAt.getTime() : 0;
-}
-
 /** Path segment for each list. System lists keep their id. Custom lists use the title. */
 export function listPathSegments(lists: UserList[]): Map<string, string> {
 	const segments = new Map<string, string>();
@@ -86,7 +123,7 @@ export function listPathSegments(lists: UserList[]): Map<string, string> {
 	}
 
 	const custom = lists
-		.filter((list) => list.kind === "custom")
+		.filter((list) => list.kind === "custom" || list.kind === "shared")
 		.slice()
 		.sort((a, b) => {
 			const delta = createdAtMillis(a) - createdAtMillis(b);
@@ -114,13 +151,16 @@ export function listPathSegment(list: UserList, lists: UserList[]): string {
 }
 
 export function listPath(list: UserList, lists: UserList[]): string {
+	if (list.kind === "shared") return collaborativeListPath(list.sharedListId);
 	return `/lists/${listPathSegment(list, lists)}`;
 }
 
 export function findListByPathSegment(lists: UserList[], segment: string): UserList | undefined {
+	const canonicalId = LEGACY_LIST_PATH_ALIASES.get(segment) ?? segment;
 	const segments = listPathSegments(lists);
 	return (
 		lists.find((list) => segments.get(list.id) === segment)
+		?? lists.find((list) => list.id === canonicalId)
 		?? lists.find((list) => list.id === segment)
 	);
 }

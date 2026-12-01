@@ -14,7 +14,7 @@ const props = defineProps<{
 	snapshot: PublicPublishedListSnapshot;
 }>();
 
-const { lists, isOnAnyList, moviesInList, toggleListMembership, createList } = useUserDocument();
+const { lists, isInList, moviesInList, toggleListMembership, createList } = useUserDocument();
 const { notifyListError } = useListCapToast();
 const toast = useToast();
 const { t } = useI18n();
@@ -43,14 +43,19 @@ async function onImport() {
 				lists: () => lists.value,
 			},
 		);
-		const result = await importSharedListSnapshot(targetListId, {
-			items: props.snapshot.items,
-			isOnAnyList,
-			moviesInList,
-			toggleListMembership,
-			createList,
-			lists: () => lists.value,
-		});
+		const duplicateCheck = selected.value === IMPORT_AS_NEW_LIST ? "none" : "target_list";
+		const result = await importSharedListSnapshot(
+			targetListId,
+			{ duplicateCheck },
+			{
+				items: props.snapshot.items,
+				isInList,
+				moviesInList,
+				toggleListMembership,
+				createList,
+				lists: () => lists.value,
+			},
+		);
 		const message = formatImportSnapshotToast(result, t);
 		toast.add({
 			title: message.title,

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { FAVORITES_LIST_ID, WATCH_NEXT_LIST_ID } from "./listConstants";
-import { toUserDocument } from "./vueFireStore";
+import { MY_MOVIES_LIST_ID, WATCH_NEXT_LIST_ID } from "./listConstants";
+import { toStoredList, toUserDocument } from "./vueFireStore";
 
 describe("toUserDocument", () => {
 	it("keeps an explicit tv type and leaves an untyped row untyped", () => {
@@ -39,7 +39,64 @@ describe("toUserDocument", () => {
 		expect(doc?.movies.find((movie) => movie.id === "550")?.mediaType).toBeUndefined();
 		const fightClub = doc?.movies.find((movie) => movie.id === "550");
 		expect(fightClub?.memberships.map((m) => m.listId).sort()).toEqual(
-			[FAVORITES_LIST_ID, WATCH_NEXT_LIST_ID].sort(),
+			[MY_MOVIES_LIST_ID, WATCH_NEXT_LIST_ID].sort(),
 		);
+	});
+
+	it("keeps valid seen keys and drops the rest", () => {
+		const doc = toUserDocument(
+			{
+				uid: "user-1",
+				username: "anna",
+				email: "a@example.com",
+				theme: "emerald",
+				movies: [],
+				seenKeys: ["movie:550", "tv:1396", "movie:550", "later", 7],
+			},
+			"user-1",
+		);
+
+		expect(doc?.seenKeys).toEqual(["movie:550", "tv:1396"]);
+	});
+
+	it("round-trips a collaborative pointer and drops one without a shared id", () => {
+		const createdAt = new Date("2024-04-01T00:00:00.000Z");
+		const doc = toUserDocument(
+			{
+				uid: "user-1",
+				username: "anna",
+				email: "a@example.com",
+				theme: "emerald",
+				movies: [],
+				lists: [
+					{
+						id: "local-shared",
+						kind: "shared",
+						sharedListId: "shared-1",
+						name: "Together",
+						renamable: false,
+						createdAt: createdAt.toISOString(),
+					},
+					{
+						id: "broken",
+						kind: "shared",
+						name: "Missing",
+						createdAt: createdAt.toISOString(),
+					},
+				],
+			},
+			"user-1",
+		);
+		const shared = doc?.lists.find((list) => list.id === "local-shared");
+		expect(shared).toMatchObject({
+			kind: "shared",
+			sharedListId: "shared-1",
+			renamable: false,
+		});
+		expect(doc?.lists.some((list) => list.id === "broken")).toBe(false);
+		expect(shared && toStoredList(shared)).toMatchObject({
+			kind: "shared",
+			sharedListId: "shared-1",
+		});
 	});
 });

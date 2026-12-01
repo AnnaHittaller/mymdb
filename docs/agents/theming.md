@@ -19,7 +19,7 @@ The app runs in dark mode only (`colorMode.preference: 'dark'` in `nuxt.config.t
 | Discover filters (`USelect` / `USelectMenu` / `UInputMenu`) | Triggers + dropdowns: **[constants/discoverFilterUi.ts](../../constants/discoverFilterUi.ts)** → **`app.config.ts`** (`discover-filter-control`, `discoverMenuSlots`, …). Menus use Portal — keep theme global, not `UTheme`-only. |
 | Nav links | `nav-item` (square column, all breakpoints); mobile active = primary only; hover = accent tint |
 | Hero carousel arrows | `UButton` `variant="iconbutton"` `color="custom"` `size="icon"` (`app.config.ts`; default border `border-border-default`, hover `border-primary` + `text-primary`, translucent overlay bg) |
-| Mobile top bar | `AppSearchToolbar`: Logo + profile `UAvatar` (`size-10`, `border-border-default`) |
+| Mobile top bar | `AppSearchToolbar`: Logo + profile `UAvatar` (`size-10`, `border-primary`, `text-primary` fallback, `group-hover:bg-primary/10`) |
 | Sidebar profile (desktop) | `nav-item` + `i-heroicons-user-circle` above Legal (`max-sm:hidden`; toolbar owns mobile profile) |
 | Desktop top spacing | `AppSearchToolbar` padding only (`sm:pt-2` / `sm:pb-3`); row content `sm:hidden` |
 | Main content width | `min-w-0 max-w-full flex-grow` on `main` (fills the row beside the sidebar), mobile `max-sm:pb-14` |
@@ -40,7 +40,7 @@ See THEME MAP in `tailwind.css` for the complete list (elevated surfaces, border
 - **Config:** `discoverSelectTriggerSlots` + `discoverMenuSlots` (and `discoverInputMenuTriggerSlots` for actor search) merged in `app.config.ts`.
 - **Triggers:** `discover-filter-control` on `USelect` / `USelectMenu` **base** and `UInputMenu` **root**; inner field is `discover-filter-input` on `UInputMenu` **base** (the real `<input>`).
 - **Variant `none`:** avoids Nuxt `outline` rings; fills/borders come from the utilities (`!bg-default`, `border-border-default`, …).
-- **8px radius:** `rounded-[8px]` on the shared `filterTrigger` string in `discoverFilterUi.ts` (theme default is `rounded-md`).
+- **8px radius:** `rounded-lg` on the shared `filterTrigger` string in `discoverFilterUi.ts` (theme default is `rounded-md`).
 - **Menu scroll lock:** browse filter controls use `:content="discoverFilterContent"` (`position: 'popper'`, `bodyLock: true` in **`discoverFilterUi.ts`**). **`UApp`** sets **`scroll-body="false"`** (`app.vue`). **`useScrollbarGutter()`** toggles **`html.scrollbar-gutter-stable`** only when the document overflows vertically, so short pages (lists, profile) do not reserve gutter space.
 - **`inputMenu.slots.placeholder`:** not used for typed placeholders; use the `placeholder` prop + **base** slot classes instead.
 

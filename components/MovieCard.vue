@@ -38,7 +38,13 @@ const props = withDefaults(
 		editing?: boolean;
 		highlighted?: boolean;
 	}>(),
-	{ showMediaType: false, editing: false, highlighted: false },
+	{
+		showMediaType: false,
+		editing: false,
+		highlighted: false,
+		mediaType: undefined,
+		listId: undefined,
+	},
 );
 
 const emit = defineEmits<{
@@ -48,7 +54,7 @@ const emit = defineEmits<{
 const { locale } = useI18n();
 
 const user = useCurrentUser();
-const { isOnAnyList, isInFavorites, setFavorites } = useUserDocument();
+const { isOnAnyList, isInWatchNext, isSeen, setWatchNext, setSeen } = useUserDocument();
 const { notifyListError } = useListCapToast();
 const { shareCatalogTitle } = useCatalogShare();
 
@@ -108,14 +114,24 @@ const moviePayload = computed(() => {
 		? localizedGenres.value
 		: genreNamesFrom(props.movie);
 	return togglePayloadFromCatalog(
-		{ ...props.movie, title: displayTitle.value },
+		{
+			id: props.movie.id,
+			mediaType: props.movie.mediaType,
+			title: displayTitle.value,
+			poster: props.movie.poster,
+			poster_path: props.movie.poster_path,
+			rating: props.movie.rating,
+			vote_average: props.movie.vote_average,
+			genres: genres.length ? genres : undefined,
+		},
 		resolvedMediaType.value,
 		genres.length ? genres : undefined,
 	);
 });
 
 const onAnyList = computed(() => isOnAnyList(movieId.value, resolvedMediaType.value));
-const inFavorites = computed(() => isInFavorites(movieId.value, resolvedMediaType.value));
+const inWatchNext = computed(() => isInWatchNext(movieId.value, resolvedMediaType.value));
+const seen = computed(() => isSeen(movieId.value, resolvedMediaType.value));
 
 const bookmarkClass = computed(() =>
 	onAnyList.value
@@ -123,9 +139,29 @@ const bookmarkClass = computed(() =>
 		: "text-fg-subtle hover:text-primary",
 );
 
-async function toggleFavorites() {
+const watchNextClass = computed(() =>
+	inWatchNext.value
+		? "text-primary hover:text-primary/75"
+		: "text-fg-subtle hover:text-primary",
+);
+
+const seenClass = computed(() =>
+	seen.value
+		? "text-primary hover:text-primary/75"
+		: "text-fg-subtle hover:text-primary",
+);
+
+async function toggleWatchNext() {
 	try {
-		await setFavorites(moviePayload.value, !inFavorites.value);
+		await setWatchNext(moviePayload.value, !inWatchNext.value);
+	} catch (error) {
+		notifyListError(error);
+	}
+}
+
+async function toggleSeen() {
+	try {
+		await setSeen(moviePayload.value, !seen.value);
 	} catch (error) {
 		notifyListError(error);
 	}
@@ -142,7 +178,7 @@ async function onShare() {
 
 <template>
 	<article
-		class="flex w-full flex-col gap-2 rounded-[12px] border border-border-default bg-surface-overlay p-3 backdrop-blur-md"
+		class="flex w-full flex-col gap-2 rounded-xl border border-border-default bg-surface-overlay p-3 backdrop-blur-md"
 		:class="highlighted ? 'ring-2 ring-primary' : undefined">
 		<NuxtLink :to="detailPath" class="relative block">
 			<img
@@ -173,40 +209,64 @@ async function onShare() {
 			v-if="user || !editing"
 			class="flex h-6 max-h-6 min-h-6 w-full shrink-0 flex-nowrap items-center gap-3 transition-colors duration-200">
 			<template v-if="user && !editing">
-				<button
-					type="button"
-					class="flex h-6 cursor-pointer items-center leading-none transition-colors duration-200"
-					:class="bookmarkClass"
-					:aria-label="$t('detail.saveToList')"
-					@click="pickerOpen = true">
-					<IconAddToList class="size-6" />
-				</button>
-				<button
-					type="button"
-					class="flex h-6 cursor-pointer items-center leading-none transition-colors duration-200 hover:text-primary"
-					:aria-label="inFavorites ? $t('detail.removeFavorites') : $t('detail.addFavorites')"
-					@click="toggleFavorites">
-					<UIcon
-						:name="inFavorites ? 'i-heroicons-heart-solid' : 'i-heroicons-heart'"
-						:class="inFavorites ? 'size-6 text-primary' : 'size-6 text-fg-subtle hover:text-primary'" />
-				</button>
+				<MovieCardIconTooltip :text="$t('detail.saveToList')">
+					<button
+						type="button"
+						class="flex h-6 cursor-pointer items-center leading-none transition-colors duration-200"
+						:class="bookmarkClass"
+						:aria-label="$t('detail.saveToList')"
+						@click="pickerOpen = true">
+						<IconAddToList class="size-6" />
+					</button>
+				</MovieCardIconTooltip>
+				<MovieCardIconTooltip
+					:text="inWatchNext ? $t('detail.removeWatchNext') : $t('detail.addWatchNext')">
+					<button
+						type="button"
+						class="flex h-6 cursor-pointer items-center leading-none transition-colors duration-200"
+						:class="watchNextClass"
+						:aria-label="inWatchNext ? $t('detail.removeWatchNext') : $t('detail.addWatchNext')"
+						@click="toggleWatchNext">
+						<UIcon
+							:name="inWatchNext ? 'i-heroicons-play-circle-solid' : 'i-heroicons-play-circle'"
+							class="size-6" />
+					</button>
+				</MovieCardIconTooltip>
+				<MovieCardIconTooltip
+					:text="seen ? $t('detail.unmarkSeen') : $t('detail.markSeen')">
+					<button
+						type="button"
+						class="flex h-6 cursor-pointer items-center leading-none transition-colors duration-200"
+						:class="seenClass"
+						:aria-label="seen ? $t('detail.unmarkSeen') : $t('detail.markSeen')"
+						@click="toggleSeen">
+						<UIcon
+							:name="seen ? 'i-heroicons-check-badge-solid' : 'i-heroicons-check-badge'"
+							class="size-6" />
+					</button>
+				</MovieCardIconTooltip>
 			</template>
-			<button
-				v-if="!editing"
-				type="button"
-				class="ml-auto flex h-6 cursor-pointer items-center leading-none text-fg-subtle transition-colors duration-200 hover:text-primary"
-				:aria-label="$t('common.share')"
-				@click="onShare">
-				<UIcon name="i-heroicons-share" class="size-6" />
-			</button>
-			<button
+			<MovieCardIconTooltip v-if="!editing" wrapper-class="ml-auto" :text="$t('common.share')">
+				<button
+					type="button"
+					class="ml-auto flex h-6 cursor-pointer items-center leading-none text-fg-subtle transition-colors duration-200 hover:text-primary"
+					:aria-label="$t('common.share')"
+					@click="onShare">
+					<UIcon name="i-heroicons-share" class="size-6" />
+				</button>
+			</MovieCardIconTooltip>
+			<MovieCardIconTooltip
 				v-if="editing && listId"
-				type="button"
-				class="ml-auto flex h-6 cursor-pointer items-center leading-none text-fg-subtle transition-colors duration-200 hover:text-primary"
-				:aria-label="$t('detail.removeFromList')"
-				@click="emit('remove-from-list')">
-				<UIcon name="i-heroicons-x-circle" class="size-6" />
-			</button>
+				wrapper-class="ml-auto"
+				:text="$t('detail.removeFromList')">
+				<button
+					type="button"
+					class="flex h-6 cursor-pointer items-center leading-none text-fg-subtle transition-colors duration-200 hover:text-primary"
+					:aria-label="$t('detail.removeFromList')"
+					@click="emit('remove-from-list')">
+					<UIcon name="i-heroicons-x-circle" class="size-6" />
+				</button>
+			</MovieCardIconTooltip>
 		</div>
 		<ListPickerOverlay v-model:open="pickerOpen" :movie-payload="moviePayload" />
 	</article>

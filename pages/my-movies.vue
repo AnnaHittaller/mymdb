@@ -3,5 +3,5 @@ definePageMeta({
 	middleware: "auth",
 });
 
-await navigateTo("/lists/favorites", { replace: true });
+await navigateTo("/lists/my-movies", { replace: true });
 </script>

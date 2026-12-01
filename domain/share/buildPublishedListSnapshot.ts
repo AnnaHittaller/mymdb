@@ -1,8 +1,10 @@
 import { defaultMediaType } from "../../utils/catalogKey";
+import type { SharedListItem } from "../../types/collab";
 import type { UserList } from "../../types/list";
 import {
-	FAVORITES_LIST_ID,
+	LEGACY_FAVORITES_LIST_ID,
 	MAX_LIST_TITLES,
+	MY_MOVIES_LIST_ID,
 	WATCH_NEXT_LIST_ID,
 } from "../user-document/listConstants";
 import {
@@ -44,9 +46,52 @@ function toPublishedItem(movie: UserMovie): PublishedListItem {
 }
 
 function sourceSystemListId(list: UserList): PublishedListSnapshot["sourceSystemListId"] {
-	if (list.id === FAVORITES_LIST_ID) return FAVORITES_LIST_ID;
+	if (list.id === MY_MOVIES_LIST_ID || list.id === LEGACY_FAVORITES_LIST_ID) {
+		return MY_MOVIES_LIST_ID;
+	}
 	if (list.id === WATCH_NEXT_LIST_ID) return WATCH_NEXT_LIST_ID;
 	return undefined;
+}
+
+function mapSharedItems(items: readonly SharedListItem[]): PublishedListItem[] {
+	return items.map((item) => ({
+		id: item.id,
+		mediaType: defaultMediaType(item.mediaType),
+		title: item.title,
+		poster: item.poster ?? null,
+		rating: item.rating ?? null,
+	}));
+}
+
+/** Point-in-time publish from a live collaborative list (owner). */
+export function buildPublishedCollaborativeListSnapshot(
+	document: UserDocumentData,
+	localListId: string,
+	shared: { name: string; items: readonly SharedListItem[] },
+	shareId: string,
+	createdAt: string,
+): PublishedListSnapshot {
+	const migrated = migrateUserDocumentV2(structuredClone(document));
+	const list = migrated.lists.find((row) => row.id === localListId);
+	if (!list || list.kind !== "shared") {
+		throw new ShareListNotFoundError();
+	}
+	const items = mapSharedItems(shared.items);
+	if (items.length > MAX_LIST_TITLES) {
+		throw new ShareListCapError();
+	}
+	const ownerDisplayName = migrated.username.trim() || "MyMDb user";
+	return {
+		schemaVersion: PUBLISHED_LIST_SCHEMA_VERSION,
+		shareId,
+		createdAt,
+		ownerUid: migrated.uid,
+		ownerDisplayName,
+		sourceListId: list.id,
+		sourceListName: shared.name.trim() || list.name,
+		sourceListKind: "custom",
+		items,
+	};
 }
 
 export function buildPublishedListSnapshot(
@@ -57,7 +102,7 @@ export function buildPublishedListSnapshot(
 ): PublishedListSnapshot {
 	const migrated = migrateUserDocumentV2(structuredClone(document));
 	const list = migrated.lists.find((row) => row.id === listId);
-	if (!list) {
+	if (!list || list.kind === "shared") {
 		throw new ShareListNotFoundError();
 	}
 	const items = moviesInListSorted(migrated.movies, listId).map(toPublishedItem);

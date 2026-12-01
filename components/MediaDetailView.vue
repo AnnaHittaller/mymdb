@@ -61,7 +61,7 @@ function browseKeywordQuery(keyword: DetailKeyword) {
 }
 
 const mobilePosterClass =
-	"aspect-[2/3] h-auto max-h-[37.5rem] w-[min(100%,400px)] max-w-full object-cover";
+	"aspect-2/3 h-auto max-h-[37.5rem] w-[min(100%,400px)] max-w-full object-cover";
 const desktopPosterClass = "md:w-full md:max-h-[calc(100dvh-8.5rem)] md:max-w-none";
 
 async function play(trailer: TrailerRef) {
@@ -96,6 +96,7 @@ async function onWatchTrailer() {
 						width="780"
 						height="1170"
 						fetchpriority="high"
+						loading="eager"
 						decoding="async"
 						:class="[mobilePosterClass, desktopPosterClass]">
 					<div
@@ -122,7 +123,10 @@ async function onWatchTrailer() {
 
 			<div class="flex min-w-0 flex-col gap-10 md:gap-12">
 				<div class="flex flex-col gap-4">
-					<Heading>{{ title }}</Heading>
+					<div class="flex items-start justify-between gap-4">
+						<Heading class="min-w-0 flex-1">{{ title }}</Heading>
+						<DetailStreamingAvailability :media-id="mediaId" :media-type="mediaType" />
+					</div>
 					<p v-if="genreLine" class="text-xl font-bold text-fg-muted">
 						{{ genreLine }}
 					</p>
@@ -132,6 +136,7 @@ async function onWatchTrailer() {
 					<p v-if="overview" class="max-w-3xl">
 						{{ overview }}
 					</p>
+					<DetailContentWarnings :media-id="mediaId" :media-type="mediaType" />
 					<DetailMetaRow :facts="facts" :jobs="jobs" />
 					<div v-if="visibleKeywords.length > 0" class="flex flex-col gap-2.5">
 						<p class="text-lg font-semibold text-fg-default">

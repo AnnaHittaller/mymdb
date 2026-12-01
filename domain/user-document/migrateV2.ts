@@ -1,14 +1,20 @@
-import type { UserList } from "../../types/list";
-import type { ListMembership } from "../../types/list";
+import type { UserList, ListMembership } from "../../types/list";
+
 import type { UserMovie } from "../../types/movie";
 import {
-	FAVORITES_LIST_ID,
+	LEGACY_FAVORITES_LIST_ID,
+	LEGACY_FAVORITES_SEED_NAME,
+	MY_MOVIES_LIST_ID,
+	MY_MOVIES_SEED_NAME,
 	SCHEMA_VERSION_V2,
 	SYSTEM_LIST_EPOCH,
 	WATCH_NEXT_LIST_ID,
+	WATCH_NEXT_SEED_NAME,
 } from "./listConstants";
 import { DEFAULT_CATALOG_PREFS, normalizeCatalogPrefs } from "./catalogPrefs";
+import { DEFAULT_TRIGGER_WARNING_PREFS, normalizeTriggerWarningPrefs } from "./triggerWarningPrefs";
 import { DEFAULT_APP_LOCALE, normalizeAppLocale } from "../locale/appLocale";
+import { normalizeSeenKeys } from "./seenKeys";
 import type { UserDocumentData } from "./types";
 
 function toDate(value: unknown): Date {
@@ -26,20 +32,174 @@ function toDate(value: unknown): Date {
 export function defaultSystemLists(): UserList[] {
 	return [
 		{
-			id: FAVORITES_LIST_ID,
+			id: WATCH_NEXT_LIST_ID,
 			kind: "system",
-			name: "Favorites",
+			name: WATCH_NEXT_SEED_NAME,
 			renamable: false,
 			createdAt: SYSTEM_LIST_EPOCH,
 		},
 		{
-			id: WATCH_NEXT_LIST_ID,
+			id: MY_MOVIES_LIST_ID,
 			kind: "system",
-			name: "Watch next",
+			name: MY_MOVIES_SEED_NAME,
 			renamable: true,
 			createdAt: SYSTEM_LIST_EPOCH,
 		},
 	];
+}
+
+function isSystemListId(id: string): boolean {
+	return (
+		id === MY_MOVIES_LIST_ID
+		|| id === LEGACY_FAVORITES_LIST_ID
+		|| id === WATCH_NEXT_LIST_ID
+	);
+}
+
+function normalizeMyMoviesName(storedName: string | undefined, fallback: string): string {
+	const trimmed = storedName?.trim();
+	if (!trimmed || trimmed === LEGACY_FAVORITES_SEED_NAME) {
+		return fallback;
+	}
+	return trimmed;
+}
+
+function normalizeLists(lists: UserList[] | undefined): UserList[] {
+	const system = defaultSystemLists();
+	if (!lists?.length) return system;
+
+	const byId = new Map<string, UserList>();
+	for (const list of lists) {
+		const id = list.id === LEGACY_FAVORITES_LIST_ID ? MY_MOVIES_LIST_ID : list.id;
+		const existing = byId.get(id);
+		if (!existing) {
+			byId.set(id, normalizeStoredList(list, id));
+			continue;
+		}
+		if (list.kind === "system" || existing.kind !== "system") {
+			byId.set(id, {
+				id,
+				kind: "system",
+				name: list.name,
+				renamable: list.kind === "system" ? list.renamable : false,
+				createdAt: toDate(list.createdAt),
+			});
+		}
+	}
+
+	const merged: UserList[] = system.map((sys): UserList => {
+		const stored = byId.get(sys.id);
+		if (!stored) return sys;
+		if (sys.id === MY_MOVIES_LIST_ID) {
+			return {
+				id: sys.id,
+				kind: "system",
+				name: normalizeMyMoviesName(stored.name, MY_MOVIES_SEED_NAME),
+				renamable: true,
+				createdAt: sys.createdAt,
+			};
+		}
+		return {
+			id: sys.id,
+			kind: "system",
+			name: stored.name?.trim() ? stored.name : sys.name,
+			renamable: false,
+			createdAt: sys.createdAt,
+		};
+	});
+
+	const personal = [...byId.values()].flatMap((list) => {
+		const normalized = normalizePersonalList(list);
+		return normalized ? [normalized] : [];
+	});
+
+	return [...merged, ...personal];
+}
+
+function normalizeStoredList(list: UserList, id: string): UserList {
+	const createdAt = toDate(list.createdAt);
+	if (list.kind === "shared") {
+		return {
+			kind: "shared",
+			id,
+			sharedListId: list.sharedListId,
+			name: list.name,
+			renamable: false,
+			createdAt,
+		};
+	}
+	if (list.kind === "custom") {
+		return {
+			kind: "custom",
+			id,
+			name: list.name,
+			renamable: list.renamable,
+			createdAt,
+		};
+	}
+	return {
+		kind: "system",
+		id,
+		name: list.name,
+		renamable: list.renamable,
+		createdAt,
+	};
+}
+
+function normalizePersonalList(list: UserList): UserList | null {
+	if (isSystemListId(list.id)) return null;
+	if (list.kind === "shared") {
+		const sharedListId = list.sharedListId.trim();
+		const name = list.name.trim();
+		if (!sharedListId || !name) return null;
+		const shared: UserList = {
+			kind: "shared",
+			id: list.id,
+			sharedListId,
+			name,
+			renamable: false,
+			createdAt: toDate(list.createdAt),
+		};
+		return shared;
+	}
+	if (list.kind !== "custom") return null;
+	const custom: UserList = {
+		kind: "custom",
+		id: list.id,
+		name: list.name,
+		renamable: true,
+		createdAt: toDate(list.createdAt),
+	};
+	return custom;
+}
+
+function dedupeMemberships(memberships: ListMembership[]): ListMembership[] {
+	const byList = new Map<string, ListMembership>();
+	for (const membership of memberships) {
+		const listId =
+			membership.listId === LEGACY_FAVORITES_LIST_ID
+				? MY_MOVIES_LIST_ID
+				: membership.listId;
+		const existing = byList.get(listId);
+		if (!existing) {
+			byList.set(listId, { ...membership, listId });
+			continue;
+		}
+		if (toDate(membership.joinedAt).getTime() < toDate(existing.joinedAt).getTime()) {
+			byList.set(listId, { ...membership, listId });
+		}
+	}
+	return [...byList.values()];
+}
+
+function migrateMovieMemberships(movies: UserMovie[]): UserMovie[] {
+	return movies.map((movie) => {
+		if (!movie.memberships?.length) return movie;
+		return {
+			...movie,
+			memberships: dedupeMemberships(movie.memberships),
+		};
+	});
 }
 
 function parseMemberships(value: unknown): ListMembership[] | null {
@@ -56,10 +216,10 @@ function parseMemberships(value: unknown): ListMembership[] | null {
 
 function legacyMovieToV2(movie: UserMovie): UserMovie {
 	if (movie.memberships?.length) {
-		return { ...movie, memberships: [...movie.memberships] };
+		return { ...movie, memberships: dedupeMemberships(movie.memberships) };
 	}
 	const joinedAt = movie.timestamp ? toDate(movie.timestamp) : new Date();
-	const memberships: ListMembership[] = [{ listId: FAVORITES_LIST_ID, joinedAt }];
+	const memberships: ListMembership[] = [{ listId: MY_MOVIES_LIST_ID, joinedAt }];
 	if (movie.next) {
 		memberships.push({ listId: WATCH_NEXT_LIST_ID, joinedAt });
 	}
@@ -67,29 +227,16 @@ function legacyMovieToV2(movie: UserMovie): UserMovie {
 	return { ...rest, memberships };
 }
 
-function normalizeLists(lists: UserList[] | undefined): UserList[] {
-	const system = defaultSystemLists();
-	if (!lists?.length) return system;
-	const byId = new Map(lists.map((list) => [list.id, list]));
-	const merged = system.map((sys) => {
-		const stored = byId.get(sys.id);
-		if (!stored) return sys;
-		if (sys.id === FAVORITES_LIST_ID) {
-			return { ...sys, name: "Favorites" };
-		}
-		return {
-			...sys,
-			name: stored.name?.trim() ? stored.name : sys.name,
-		};
-	});
-	const custom = lists
-		.filter((list) => list.kind === "custom" && list.id !== FAVORITES_LIST_ID && list.id !== WATCH_NEXT_LIST_ID)
-		.map((list) => ({
-			...list,
-			createdAt: toDate(list.createdAt),
-			renamable: true,
-		}));
-	return [...merged, ...custom];
+/** v1 rows had `next` / `timestamp`; v2 library-only rows (e.g. collaborative lazy upsert) stay listless. */
+function normalizeMovieForMigration(movie: UserMovie): UserMovie {
+	if (movie.memberships?.length) {
+		return { ...movie, memberships: [...movie.memberships] };
+	}
+	const legacyShape = movie.next !== undefined || movie.timestamp !== undefined;
+	if (!legacyShape) {
+		return { ...movie, memberships: [] };
+	}
+	return legacyMovieToV2(movie);
 }
 
 export function isV2Document(doc: UserDocumentData): boolean {
@@ -98,15 +245,19 @@ export function isV2Document(doc: UserDocumentData): boolean {
 
 export function migrateUserDocumentV2(doc: UserDocumentData): UserDocumentData {
 	const lists = normalizeLists(doc.lists);
-	const movies = (doc.movies ?? []).map((movie) =>
-		movie.memberships?.length ? { ...movie, memberships: [...movie.memberships] } : legacyMovieToV2(movie),
-	);
+	const movies = migrateMovieMemberships((doc.movies ?? []).map(normalizeMovieForMigration));
 
 	const catalogPrefs = doc.catalogPrefs
 		? normalizeCatalogPrefs(doc.catalogPrefs)
 		: { ...DEFAULT_CATALOG_PREFS };
 
+	const triggerWarningPrefs = doc.triggerWarningPrefs
+		? normalizeTriggerWarningPrefs(doc.triggerWarningPrefs)
+		: { ...DEFAULT_TRIGGER_WARNING_PREFS };
+
 	const locale = normalizeAppLocale(doc.locale ?? DEFAULT_APP_LOCALE);
+
+	const seenKeys = normalizeSeenKeys(doc.seenKeys);
 
 	if (isV2Document({ ...doc, lists, movies })) {
 		return {
@@ -114,8 +265,10 @@ export function migrateUserDocumentV2(doc: UserDocumentData): UserDocumentData {
 			schemaVersion: SCHEMA_VERSION_V2,
 			locale,
 			catalogPrefs,
+			triggerWarningPrefs,
 			lists,
 			movies,
+			seenKeys,
 		};
 	}
 
@@ -124,8 +277,10 @@ export function migrateUserDocumentV2(doc: UserDocumentData): UserDocumentData {
 		schemaVersion: SCHEMA_VERSION_V2,
 		locale,
 		catalogPrefs,
+		triggerWarningPrefs,
 		lists,
 		movies,
+		seenKeys,
 	};
 }
 

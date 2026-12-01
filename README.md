@@ -1,37 +1,39 @@
+# MyMDb - Your Personal Movie & TV Watchlist
 
-# MyMDb - Your Personal Movie Database
+MyMDb helps you keep your **must-watch list** for movies and TV shows in one place. Discover titles from [TMDB](https://www.themoviedb.org/), organize them into lists, browse with rich filters, and stay on top of trending and upcoming releases. Signed-in users get personalized recommendations, content-preference settings, and a PWA you can install for offline-friendly access to your library.
 
-MyMDb is an application designed to help you keep track of your **movie must-watch list** by providing a platform to discover, track, and explore a vast collection of movies. With a user-friendly interface and a range of features, MyMDb offers a seamless way to manage your watchlist and stay updated with the latest trending movies.
+Enjoy exploring and managing your watchlist with MyMDb! If you have any questions or feedback, feel free to reach out.
 
-Enjoy exploring and managing your movie collection with MyMDb! If you have any questions or feedback, feel free to reach out.
 ## Demo
 
 You can try out and use the app on the following link:
-[mymdb-my-movie-watchlist.netlify.app](https://mymdb-my-movie-watchlist.netlify.app) 
-
+[mymdb.eu](https://www.mymdb.eu)
 
 ## Features
 
-- **User Registration and Authentication:** Users can easily register and sign in to their accounts to access personalized features.
+- **Accounts and sign-in:** Email/password registration, Google sign-in, password reset, optional linking of Google to a password, and account deletion from profile.
 
-- **Movie Discovery:** Utilizing the TMDB API, users can search for movies, discover new releases, and explore a comprehensive database of films.
+- **Movies and TV shows:** Search and open detail pages for both media types—overview, cast, ratings, recommendations, and trailer playback (with cookie consent where required).
 
-- **Watchlist Management:** Users can add movies to their watchlist to keep track of movies they intend to watch.
+- **Lists:** Built-in **My Movies** and **Watch Next** lists, plus custom lists you can create, rename, filter, and delete. **Collaborative lists** let signed-in members edit one shared list together (invite link, up to five editors); see [`docs/features/collaborative-lists.md`](docs/features/collaborative-lists.md).
 
-- **Watch Next Selection:** Allows users to prioritize movies by selecting them to watch next.
+- **Browse and discover:** Authenticated browse flow with filters (genre, year, rating, sort, cast, keywords, and more), recent searches, and library-style filtering on list pages.
 
-- **Movie Details:** Users can view detailed information about movies, including plot summaries, cast, ratings, and more.
+- **Home and trends:** Hero carousel for trending titles, cards for trending movies and TV, and a **Coming soon** section that respects your catalog preferences when signed in.
+ 
+- **Sharing:** Publish a list snapshot and share a link so others can view it when signed in.
 
-- **Trending Now Carousel:** Stay updated with the latest trends through a dynamic carousel showcasing trending movies.
+- **Trigger warnings:** Choose topics to watch for in profile; movie and TV detail pages can show related content notes powered by [Does the Dog Die?](https://www.doesthedogdie.com/).
 
-- **Customizable Theme Colors:** Personalize your experience by selecting preferred theme colors.
+- **Profile and personalization:** UI language (English, Deutsch, Magyar), accent theme colors, and recommendation/catalog preferences.
 
+- **Installable PWA:** Add MyMDb to your home screen from profile when your browser supports it.
 
 ## Tech Stack
 
-**To make things work:** Nuxt 3 with Nitro server, Firebase Auth/ Firestore, Pinia, Zod
+**To make things work:** Nuxt 4 with Nitro, Firebase Auth and Firestore (nuxt-vuefire / VueFire), server-side TMDB integration, Zod validation, and `@nuxtjs/i18n`.
 
-**To make things look nice:** Nuxt UI, Tailwind CSS, Swiper JS, Formkit Auto-Animate
+**To make things look nice:** Nuxt UI v4, Tailwind CSS v4, Formkit Auto-Animate, and `@vite-pwa/nuxt` for the progressive web app shell.
 
 ## Screenshots
 
@@ -53,5 +55,5 @@ You can try out and use the app on the following link:
 
 ## Acknowledgements
 
- - [TMDB](https://www.themoviedb.org/) for providing the comprehensive movie database.
-
+- [TMDB](https://www.themoviedb.org/) for the movie and TV metadata and artwork API.
+- [Does the Dog Die?](https://www.doesthedogdie.com/) for content sensitivity and trigger-warning data.

@@ -15,6 +15,8 @@ const user = useCurrentUser();
 
 const editUsernameOpen = ref(false);
 const changePasswordOpen = ref(false);
+const libraryExportOpen = ref(false);
+const libraryImportOpen = ref(false);
 const isOpen = ref(false);
 const deleting = ref(false);
 const password = ref("");
@@ -24,14 +26,10 @@ const hasPasswordProvider = computed(() => (user.value ? accountNeedsPassword(us
 const needsPassword = hasPasswordProvider;
 
 const { $pwa } = useNuxtApp();
-const showPwaInstall = computed(() => Boolean($pwa?.showInstallPrompt));
+const showPwaInstall = computed(() => ($pwa ? !$pwa.isPWAInstalled : false));
 
 async function installPwa() {
 	await $pwa?.install();
-}
-
-function dismissPwaInstall() {
-	$pwa?.cancelInstall();
 }
 
 watch(
@@ -136,23 +134,21 @@ const deleteCurrentUser = async () => {
 				<p class="mb-4 text-lg text-fg-muted">
 					{{ $t('profile.installHint') }}
 				</p>
-				<div class="flex flex-wrap gap-3">
-					<UButton
-						:label="$t('profile.install')"
-						icon="i-heroicons-arrow-down-tray"
-						size="lg"
-						@click="installPwa" />
-					<UButton
-						:label="$t('profile.notNow')"
-						variant="outline"
-						color="neutral"
-						size="lg"
-						@click="dismissPwaInstall" />
-				</div>
+				<UButton
+					:label="$t('profile.install')"
+					icon="i-heroicons-arrow-down-tray"
+					variant="outline"
+					size="lg"
+					class="w-fit"
+					@click="installPwa" />
 			</ProfileSectionCard>
 
 			<ProfileSectionCard :title="$t('profile.languagePreferences')" class="min-w-0">
 				<ProfileLanguagePrefs />
+			</ProfileSectionCard>
+
+			<ProfileSectionCard :title="$t('profile.triggerWarnings')" class="min-w-0">
+				<ProfileTriggerWarningPrefs />
 			</ProfileSectionCard>
 
 			<ProfileSectionCard :title="$t('profile.recommendations')" class="min-w-0">
@@ -161,6 +157,26 @@ const deleteCurrentUser = async () => {
 
 			<ProfileSectionCard :title="$t('profile.theme')" class="min-w-0">
 				<ColorSelector />
+			</ProfileSectionCard>
+
+			<ProfileSectionCard :title="$t('profile.libraryBackup.title')" class="min-w-0">
+				<p class="mb-4 text-lg text-fg-muted">
+					{{ $t('profile.libraryBackup.hint') }}
+				</p>
+				<div class="flex flex-wrap gap-3">
+					<UButton
+						icon="i-heroicons-arrow-down-tray"
+						:label="$t('profile.libraryBackup.export')"
+						variant="outline"
+						size="lg"
+						@click="libraryExportOpen = true" />
+					<UButton
+						icon="i-heroicons-arrow-up-tray"
+						:label="$t('profile.libraryBackup.import')"
+						variant="outline"
+						size="lg"
+						@click="libraryImportOpen = true" />
+				</div>
 			</ProfileSectionCard>
 
 			<ProfileSectionCard :title="$t('profile.accountManagement')" class="min-w-0">
@@ -192,6 +208,8 @@ const deleteCurrentUser = async () => {
 
 		<ProfileEditUsernameModal v-model:open="editUsernameOpen" />
 		<ProfileChangePasswordModal v-model:open="changePasswordOpen" />
+		<ProfileLibraryBackupExportModal v-model:open="libraryExportOpen" />
+		<ProfileLibraryBackupImportModal v-model:open="libraryImportOpen" />
 
 		<UModal
 			v-model:open="isOpen"

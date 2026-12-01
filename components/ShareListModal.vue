@@ -13,7 +13,6 @@ const props = defineProps<{
 const phase = ref<"confirm" | "loading" | "success" | "error">("confirm");
 const shareUrl = ref("");
 const errorMessage = ref("");
-const toast = useToast();
 const user = useCurrentUser();
 const { t } = useI18n();
 const { shareUrl: nativeOrCopy, copyUrl } = useCatalogShare();

@@ -29,7 +29,7 @@
 <script setup lang="ts">
 const open = defineModel<boolean>("open", { default: false });
 
-const props = defineProps<{
+defineProps<{
 	email: string;
 	loading: boolean;
 }>();

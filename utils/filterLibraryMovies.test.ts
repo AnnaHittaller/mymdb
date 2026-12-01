@@ -1,4 +1,6 @@
+import { effectScope } from "vue";
 import { describe, expect, it } from "vitest";
+import { useLibraryListFilters } from "../composables/useLibraryListFilters";
 import type { UserMovie } from "../types/movie";
 import {
 	defaultLibraryListFilterState,
@@ -68,6 +70,16 @@ describe("filterLibraryMovies", () => {
 		expect(filterLibraryMovies(rows, state).every((m) => m.genres?.includes("Drama"))).toBe(true);
 	});
 
+	it("hides titles whose catalog key is marked seen", () => {
+		const state = { ...defaultLibraryListFilterState(), hideSeen: true };
+		expect(filterLibraryMovies(base, state, ["movie:1", "tv:9"]).map((m) => m.id)).toEqual(["3", "2"]);
+	});
+
+	it("keeps every title when hide seen is off", () => {
+		const state = defaultLibraryListFilterState();
+		expect(filterLibraryMovies(base, state, ["movie:1"]).map((m) => m.id)).toEqual(["3", "1", "2"]);
+	});
+
 	it("sorts by best rating when toggled", () => {
 		const state = { ...defaultLibraryListFilterState(), sortByBestRating: true };
 		expect(filterLibraryMovies(base, state).map((m) => m.id)).toEqual(["1", "3", "2"]);
@@ -86,6 +98,31 @@ describe("libraryListFiltersActive", () => {
 
 	it("is true when media narrowed", () => {
 		expect(libraryListFiltersActive({ ...defaultLibraryListFilterState(), media: "movie" })).toBe(true);
+	});
+
+	it("is true when hide seen is on", () => {
+		expect(libraryListFiltersActive({ ...defaultLibraryListFilterState(), hideSeen: true })).toBe(true);
+	});
+});
+
+describe("useLibraryListFilters", () => {
+	it("clears hide seen and keeps the rating sort", () => {
+		const scope = effectScope();
+		scope.run(() => {
+			const { state, filtersActive, clearFilters } = useLibraryListFilters([]);
+			state.hideSeen = true;
+			state.sortByBestRating = true;
+			state.titleQuery = "alien";
+			expect(filtersActive.value).toBe(true);
+
+			clearFilters();
+
+			expect(state.hideSeen).toBe(false);
+			expect(state.titleQuery).toBe("");
+			expect(state.sortByBestRating).toBe(true);
+			expect(filtersActive.value).toBe(false);
+		});
+		scope.stop();
 	});
 });
 

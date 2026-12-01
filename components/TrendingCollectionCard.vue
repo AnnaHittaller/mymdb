@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { POSTER_IMAGE_URL } from "~/constants/movie";
 import { localizeTmdbGenreName } from "~/domain/locale/tmdbGenreLabels";
-import type { MediaType } from "~/types/catalog";
-import type { TrendingItem } from "~/types/catalog";
+import type { MediaType, TrendingItem } from "~/types/catalog";
+
 import {
 	trendingItemFirstGenre,
 	trendingItemHasMeta,
@@ -121,23 +121,24 @@ const cardAriaLabel = computed(() => {
 });
 
 const cardShellClass = computed(() => [
-	"group flex h-full min-h-0 w-full flex-col gap-3 rounded-[12px] border border-border-default bg-surface-elevated p-3 transition-colors hover:border-primary @min-[400px]:gap-4 @min-[400px]:p-4",
+	"group flex h-full min-h-0 w-full flex-col gap-3 rounded-xl border border-border-default bg-surface-elevated p-3 transition-colors hover:border-primary @min-[400px]:gap-4 @min-[400px]:p-4 4xl:h-auto 4xl:self-start",
 	props.variant === "upcoming" ? "shadow-coming-soon-glow" : "shadow-surface-overlay",
 ]);
 
 const rowShellClass = computed(() =>
 	showRankBadges.value
-		? "relative flex items-stretch gap-2.5 overflow-hidden rounded-[8px] border border-border-default bg-surface-inset p-2 pr-12"
-		: "flex items-stretch gap-2.5 overflow-hidden rounded-[8px] border border-border-default bg-surface-inset p-2",
+		? "relative flex items-stretch gap-2.5 overflow-hidden rounded-lg border border-border-default bg-surface-inset p-2 pr-12"
+		: "flex items-stretch gap-2.5 overflow-hidden rounded-lg border border-border-default bg-surface-inset p-2",
 );
 
 const rankFlagRowClass =
-	"absolute right-0 top-0 z-10 flex items-center justify-center rounded-bl-[6px] bg-primary px-2.5 py-1 text-base font-bold leading-none text-inverted tabular-nums";
+	"absolute right-0 top-0 z-10 flex items-center justify-center rounded-bl-md bg-primary px-2.5 py-1 text-base font-bold leading-none text-inverted tabular-nums";
 
 const rankFlagOnPosterClass =
-	"absolute left-0 top-0 z-10 flex items-center justify-center rounded-br-[6px] bg-primary px-2.5 py-1 text-base font-bold leading-none text-inverted tabular-nums";
+	"absolute left-0 top-0 z-10 flex items-center justify-center rounded-br-md bg-primary px-2.5 py-1 text-base font-bold leading-none text-inverted tabular-nums";
 
-const upcomingPosterCellClass = "flex min-h-0 min-w-0 flex-1 flex-col gap-1.5";
+const upcomingPosterCellClass
+	= "flex h-full min-h-0 min-w-0 flex-1 flex-col gap-1.5";
 
 /** Viewport bands (tablet full-width row): ≥1100 → 5, 950–1099 → 4, &lt;950 → 3 */
 const upcomingBannerPosterGridClass
@@ -168,7 +169,7 @@ function upcomingBannerPosterCellClass(index: number) {
 						<USkeleton
 							v-for="n in 5"
 							:key="`banner-${n}`"
-							class="aspect-2/3 w-full rounded-[4px]"
+							class="aspect-2/3 w-full rounded"
 							:class="upcomingBannerPosterCellClass(n - 1)" />
 					</div>
 				</div>
@@ -176,16 +177,16 @@ function upcomingBannerPosterCellClass(index: number) {
 					<div class="flex items-start gap-2">
 						<USkeleton class="size-6 shrink-0 rounded" />
 						<USkeleton class="h-8 min-w-0 flex-1" />
-						<USkeleton class="size-9 shrink-0 rounded-[8px]" />
+						<USkeleton class="size-9 shrink-0 rounded-lg" />
 					</div>
 					<div class="mt-3">
 						<USkeleton class="h-5 w-full max-w-sm" />
 					</div>
 					<div class="mt-3 hidden flex-col gap-2 @max-[399px]:flex">
-						<USkeleton v-for="n in 3" :key="n" class="h-20 w-full rounded-[8px]" />
+						<USkeleton v-for="n in 3" :key="n" class="h-20 w-full rounded-lg" />
 					</div>
 					<div class="mt-3 hidden grid-cols-3 gap-2 @min-[400px]:grid">
-						<USkeleton v-for="n in 3" :key="`w-${n}`" class="aspect-2/3 w-full rounded-[4px]" />
+						<USkeleton v-for="n in 3" :key="`w-${n}`" class="aspect-2/3 w-full rounded" />
 					</div>
 				</div>
 			</template>
@@ -193,17 +194,17 @@ function upcomingBannerPosterCellClass(index: number) {
 				<div class="flex items-start gap-2">
 					<USkeleton class="size-6 shrink-0 rounded" />
 					<USkeleton class="h-8 min-w-0 flex-1" />
-					<USkeleton class="size-9 shrink-0 rounded-[8px]" />
+					<USkeleton class="size-9 shrink-0 rounded-lg" />
 				</div>
 				<div class="flex items-center gap-2">
 					<USkeleton class="h-4 w-24" />
 					<USkeleton class="h-7 w-28 rounded-full" />
 				</div>
 				<div class="hidden flex-col gap-2 @max-[399px]:flex">
-					<USkeleton v-for="n in 3" :key="n" class="h-20 w-full rounded-[8px]" />
+					<USkeleton v-for="n in 3" :key="n" class="h-20 w-full rounded-lg" />
 				</div>
 				<div class="hidden grid-cols-3 gap-2 @min-[400px]:grid">
-					<USkeleton v-for="n in 3" :key="`w-${n}`" class="aspect-2/3 w-full rounded-[4px]" />
+					<USkeleton v-for="n in 3" :key="`w-${n}`" class="aspect-2/3 w-full rounded" />
 				</div>
 			</template>
 		</div>
@@ -230,7 +231,8 @@ function upcomingBannerPosterCellClass(index: number) {
 						v-for="({ item }, index) in topFiveRanked"
 						:key="`${item.mediaType}-${item.id}-banner`"
 						:class="[upcomingPosterCellClass, upcomingBannerPosterCellClass(index)]">
-						<div class="relative overflow-hidden rounded-[6px] bg-surface-poster">
+						<div
+							class="relative w-full overflow-hidden rounded-md bg-surface-poster 4xl:mx-auto 4xl:max-w-[11rem]">
 							<img
 								:src="`${POSTER_IMAGE_URL}${item.poster}`"
 								:alt="''"
@@ -268,7 +270,7 @@ function upcomingBannerPosterCellClass(index: number) {
 				:class="{ '@min-[700px]:hidden': showUpcomingBanner }">
 				<div v-if="isEmpty" class="flex items-center gap-3 py-2">
 					<div
-						class="flex aspect-2/3 w-14 items-center justify-center overflow-hidden rounded-[4px] bg-surface-poster lg:w-16"
+						class="flex aspect-2/3 w-14 items-center justify-center overflow-hidden rounded bg-surface-poster lg:w-16"
 						aria-hidden="true">
 						<UIcon :name="emptyIcon" class="size-8 text-fg-muted opacity-60 md:size-10" />
 					</div>
@@ -279,7 +281,7 @@ function upcomingBannerPosterCellClass(index: number) {
 					v-else-if="topThreeRanked.length === 0"
 					class="flex items-center gap-3 py-2">
 					<div
-						class="flex aspect-2/3 w-14 items-center justify-center overflow-hidden rounded-[4px] bg-surface-poster lg:w-16"
+						class="flex aspect-2/3 w-14 items-center justify-center overflow-hidden rounded bg-surface-poster lg:w-16"
 						aria-hidden="true">
 						<UIcon :name="emptyIcon" class="size-8 text-fg-muted opacity-60 md:size-10" />
 					</div>
@@ -294,7 +296,7 @@ function upcomingBannerPosterCellClass(index: number) {
 						:class="rowShellClass">
 						<span v-if="showRankBadges" :class="rankFlagRowClass" aria-hidden="true">#{{ rank }}</span>
 						<div
-							class="relative aspect-2/3 w-16 shrink-0 overflow-hidden rounded-[4px] bg-surface-poster sm:w-[4.5rem]">
+							class="relative aspect-2/3 w-16 shrink-0 overflow-hidden rounded bg-surface-poster sm:w-18">
 							<img
 								:src="`${POSTER_IMAGE_URL}${item.poster}`"
 								:alt="''"
@@ -318,7 +320,7 @@ function upcomingBannerPosterCellClass(index: number) {
 				<!-- Wide: three equal mini-cards (movie-card style) -->
 				<div
 					v-if="!isEmpty && topThreeRanked.length > 0"
-					class="hidden min-h-0 flex-1 grid-cols-3 gap-2 @min-[400px]:grid"
+					class="hidden min-h-0 flex-1 grid-cols-3 items-stretch gap-2 @min-[400px]:grid"
 					:class="{ '@min-[700px]:hidden': variant === 'upcoming' }">
 					<div
 						v-for="{ item, rank } in topThreeRanked"
@@ -327,7 +329,7 @@ function upcomingBannerPosterCellClass(index: number) {
 							? upcomingPosterCellClass
 							: 'flex min-w-0 flex-col gap-1.5'">
 						<div
-							class="relative overflow-hidden rounded-[6px] bg-surface-poster"
+							class="relative w-full overflow-hidden rounded-md bg-surface-poster 4xl:mx-auto 4xl:max-w-[11rem]"
 							:class="showRankBadges && rank === 1 ? 'ring-1 ring-primary/50' : ''">
 							<span v-if="showRankBadges" :class="rankFlagOnPosterClass" aria-hidden="true">#{{ rank }}</span>
 							<img

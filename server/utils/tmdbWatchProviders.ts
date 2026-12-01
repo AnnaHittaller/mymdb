@@ -61,9 +61,13 @@ export function profileWatchProviders(
 		}))
 }
 
-export function providerIdsForDiscover(ids: number[], available: TmdbWatchProvider[]): string {
-	if (!ids.length) return ""
+export function filterProviderIdsForMedia(ids: number[], available: TmdbWatchProvider[]): number[] {
+	if (!ids.length) return []
 	const allowed = new Set(available.map((entry) => entry.provider_id))
-	const filtered = ids.filter((id) => allowed.has(id))
+	return ids.filter((id) => allowed.has(id))
+}
+
+export function providerIdsForDiscover(ids: number[], available: TmdbWatchProvider[]): string {
+	const filtered = filterProviderIdsForMedia(ids, available)
 	return filtered.length ? filtered.join("|") : ""
 }

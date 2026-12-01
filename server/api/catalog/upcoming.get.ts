@@ -1,6 +1,7 @@
 import { CACHE_DURATION } from "~/constants/movie"
 import { UPCOMING_WINDOW_DAYS } from "~/constants/upcoming"
 import { upcomingCatalogTitles } from "~/server/utils/catalogUpcoming"
+import { catalogPageOrNull } from "~/utils/catalogPage"
 
 function parseIdList(value: unknown): number[] | undefined {
 	const raw = String(value ?? "").trim()
@@ -19,8 +20,11 @@ function parseDays(value: unknown): number {
 }
 
 function parsePage(value: unknown): number {
-	const parsed = Number(value) || 1
-	return parsed < 1 ? 1 : parsed
+	const page = catalogPageOrNull(value)
+	if (page == null) {
+		throw createError({ statusCode: 400, message: "Page is out of range." })
+	}
+	return page
 }
 
 function parseRegion(value: unknown): string | undefined {

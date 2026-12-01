@@ -12,6 +12,9 @@ export interface CatalogCard {
 	releaseYear: number | null;
 }
 
+/** Detail-page “You may also like” row (API recommendations). */
+export type RelatedCard = Pick<CatalogCard, "id" | "mediaType" | "title" | "poster" | "rating" | "genres">;
+
 export type BrowseMode = "search" | "discover";
 
 export interface BrowseListing {

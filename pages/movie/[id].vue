@@ -4,11 +4,14 @@ import type { DetailFact, DetailJob } from "~/types/detailFact";
 import { formatDetailYear, formatRatingOutOfTen, formatRuntimeMinutes } from "~/utils/formatDetailFacts";
 import { formatCreditNames } from "~/utils/normalizeDetailCredits";
 import { togglePayloadFromCatalog } from "~/utils/catalogMoviePayload";
+import { POSTER_DETAIL_IMAGE_URL } from "~/constants/movie";
 import { catalogMetaDescription, catalogPosterOgImage } from "~/utils/catalogSeoMeta";
-import { payloadDuringHydration } from "~/utils/trendingCache";
+import type { RelatedCard } from "~/types/catalog";
+import { getPayloadDuringHydration } from "~/utils/trendingCache";
 
 definePageMeta({
     layout: "default",
+    middleware: "auth",
 })
 
 const { t, locale } = useI18n()
@@ -17,21 +20,20 @@ const route = useRoute()
 
 const movieId = computed(() => String(route.params.id))
 
-const cachedPayload = (key: string, nuxtApp: ReturnType<typeof useNuxtApp>) =>
-    payloadDuringHydration(key, nuxtApp)
-
-const movieFetch = useFetch<Movie>(() => `/api/movies/${movieId.value}?language=${locale.value}`, {
+const { data, pending, error } = useFetch<Movie>(() => `/api/movies/${movieId.value}?language=${locale.value}`, {
     key: computed(() => `movie-${movieId.value}-${locale.value}`),
     watch: [locale],
-    getCachedData: cachedPayload,
+    getCachedData: (key, nuxtApp) => getPayloadDuringHydration<Movie>(key, nuxtApp),
 })
-const recommendationsFetch = useFetch(() => `/api/movies/recommendations?id=${movieId.value}&language=${locale.value}`, {
-    key: computed(() => `recommendations-${movieId.value}-${locale.value}`),
-    watch: [locale],
-    getCachedData: cachedPayload,
-})
-
-const [{ data, pending, error }, { data: recommendations }] = await Promise.all([movieFetch, recommendationsFetch])
+const { data: recommendations, pending: pendingRecommendations } = useFetch<RelatedCard[]>(
+    () => `/api/movies/recommendations?id=${movieId.value}&language=${locale.value}`,
+    {
+        key: computed(() => `recommendations-${movieId.value}-${locale.value}`),
+        watch: [locale],
+        lazy: true,
+        getCachedData: (key, nuxtApp) => getPayloadDuringHydration<RelatedCard[]>(key, nuxtApp),
+    },
+)
 
 const movie = computed(() => data.value)
 const moviesWithPoster = computed(() => recommendations.value ?? [])
@@ -94,6 +96,19 @@ useSeoMeta({
 	twitterImage: () => catalogPosterOgImage(movie.value?.poster_path),
 });
 
+useHead(() => {
+	const path = movie.value?.poster_path;
+	if (!path) return {};
+	return {
+		link: [{
+			rel: "preload",
+			as: "image",
+			href: `${POSTER_DETAIL_IMAGE_URL}${path}`,
+			fetchpriority: "high",
+		}],
+	};
+});
+
 const jobs = computed<DetailJob[]>(() => {
     const credits = movie.value?.detailCredits
     if (!credits) return []
@@ -110,7 +125,7 @@ const jobs = computed<DetailJob[]>(() => {
 </script>
 
 <template>
-    <div v-if="pending" class="px-8 py-8 text-lg">{{ $t('common.loading') }}</div>
+    <MediaDetailSkeleton v-if="pending" />
     <MediaDetailView
         v-else-if="movie && !error"
         :title="movie.title"
@@ -129,17 +144,10 @@ const jobs = computed<DetailJob[]>(() => {
         :list-payload="listPayload"
         :collection="movie.collection ?? null">
         <template #related>
-            <div v-if="moviesWithPoster.length > 0" class="flex min-w-0 flex-col gap-3">
-                <Heading flush tier="section">{{ $t('detail.youMayAlsoLike') }}</Heading>
-                <div class="movie-grid">
-                    <MovieCard
-                        v-for="item in moviesWithPoster"
-                        :key="`${item.mediaType ?? 'movie'}-${item.id}`"
-                        :movie="item"
-                        :media-type="item.mediaType ?? 'movie'"
-                        show-media-type />
-                </div>
-            </div>
+            <MediaDetailRelated
+                :items="moviesWithPoster"
+                :pending="pendingRecommendations"
+                fallback-media-type="movie" />
         </template>
     </MediaDetailView>
     <div v-else>

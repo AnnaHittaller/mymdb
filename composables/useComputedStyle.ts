@@ -4,8 +4,8 @@ import { resolveThemeAccent } from "~/constants/themeAccentColors";
 
 const DEFAULT_THEME = "emerald";
 
-export const useComputedStyle = () => {
-	const { theme } = useUserDocument();
+export const useComputedStyle = (userDocument = useUserDocument()) => {
+	const { theme } = userDocument;
 	const user = useCurrentUser();
 	const config = useAppConfig();
 

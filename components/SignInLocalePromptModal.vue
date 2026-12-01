@@ -15,6 +15,8 @@ const emit = defineEmits<{
 }>();
 
 const filterMenuControl = { highlightOnHover: true };
+/** Modal already locks the page; portaled menus sit under the dialog overlay (`z-[1100]`). */
+const signInLocaleSelectContent = { ...discoverFilterContent, bodyLock: false };
 const choice = ref<AppLocale>(props.suggested);
 
 watch(
@@ -44,7 +46,8 @@ function onKeepEnglish() {
 						:items="APP_LOCALE_OPTIONS"
 						value-key="value"
 						class="w-full min-w-0"
-						:content="discoverFilterContent"
+						:portal="false"
+						:content="signInLocaleSelectContent"
 						v-bind="filterMenuControl" />
 				</UFormField>
 				<p class="text-sm text-fg-muted">{{ $t("auth.localePromptHint") }}</p>

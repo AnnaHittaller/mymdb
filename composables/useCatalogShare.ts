@@ -12,19 +12,20 @@ function absoluteCatalogUrl(id: string | number, mediaType: MediaType): string {
 
 export function useCatalogShare() {
 	const toast = useToast();
+	const { t } = useI18n();
 
 	async function copyUrl(url: string) {
 		try {
 			await navigator.clipboard.writeText(url);
 			toast.add({
-				title: "Link copied",
+				title: t("lists.linkCopied"),
 				icon: "i-heroicons-check-circle",
 				color: "success",
 				duration: 4000,
 			});
 		} catch {
 			toast.add({
-				title: "Could not copy link",
+				title: t("lists.linkCopyError"),
 				icon: "i-heroicons-exclamation-circle",
 				color: "error",
 				duration: 6000,

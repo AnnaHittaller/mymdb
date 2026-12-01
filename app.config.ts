@@ -95,5 +95,10 @@ export default defineAppConfig({
 				content: "z-[1100]",
 			},
 		},
+		toast: {
+			slots: {
+				root: "z-[1200]",
+			},
+		},
 	},
 });
