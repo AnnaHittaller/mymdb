@@ -9,10 +9,12 @@ function isAnonymousCacheable(pathname: string): boolean {
 		|| pathname === "/contact"
 		|| pathname === "/login"
 		|| pathname === "/register"
+		|| pathname === "/forgot-password"
 	) {
 		return true;
 	}
 	if (pathname.startsWith("/trending/")) return true;
+	if (pathname.startsWith("/s/")) return true;
 	if (
 		pathname === "/api/catalog/trending"
 		|| pathname === "/api/catalog/trending-hero"

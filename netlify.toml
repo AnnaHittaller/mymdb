@@ -11,3 +11,58 @@
   # in .netlify/functions-internal (not public HTML). Omit so secrets scanning
   # does not fail a successful SSR build.
   SECRETS_SCAN_OMIT_KEYS = "NUXT_API_BEARER_TOKEN,NUXT_API_KEY,FIREBASE_APIKEY,DTD_API_KEY"
+
+# Scanner paths: static 404 at the edge, no serverless render (legacy plans: 125k invocations/mo).
+[[redirects]]
+  from = "/*.html"
+  to = "/404.txt"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/*.php"
+  to = "/404.txt"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/.env"
+  to = "/404.txt"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/.git/*"
+  to = "/404.txt"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/wp-admin/*"
+  to = "/404.txt"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/wp-content/*"
+  to = "/404.txt"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/wp-includes/*"
+  to = "/404.txt"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/xmlrpc.php"
+  to = "/404.txt"
+  status = 404
+  force = true
+
+[[headers]]
+  for = "/404.txt"
+  [headers.values]
+    Cache-Control = "public, max-age=86400"
+    X-Robots-Tag = "noindex, nofollow"
