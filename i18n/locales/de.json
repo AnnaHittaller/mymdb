@@ -444,7 +444,7 @@
     "seasonModalUnspecifiedEpisode": "Diese Staffel, Folge nicht angegeben",
     "seasonModalUnspecifiedSeries": "Serienweit (Staffel/Folge nicht angegeben)",
     "seasonCoverageNote": "Folgenhinweise umfassen nur Meldungen mit Beschreibung, Cue oder Zeitstempel — nicht jede Ja-Stimme.",
-    "seasonCue": "Cue: {text}",
+    "seasonCue": "Hinweis: {text}",
     "seasonTimestamp": "Etwa bei {time}",
     "dataAsOf": "Daten aktualisiert {date}. Der Server-Cache kann DTD-Antworten bis zu {days} Tage wiederverwenden."
   },
