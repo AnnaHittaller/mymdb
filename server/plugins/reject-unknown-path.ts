@@ -12,9 +12,8 @@ export default defineNitroPlugin((nitroApp) => {
 
 		const pathname = getRequestURL(event).pathname;
 		if (isKnownAppPath(pathname)) {
-			if (process.env.NETLIFY === "true") {
-				console.info(`[req] ${method} ${pathname}`);
-			}
+			// NETLIFY is not always set on the function runtime; NODE_ENV is.
+			console.info(`[req] ${method} ${pathname}`);
 			return;
 		}
 
