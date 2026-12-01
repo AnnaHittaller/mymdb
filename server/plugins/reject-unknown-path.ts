@@ -1,7 +1,15 @@
-import { send, toEventHandler } from "h3";
+import { send, sendRedirect, toEventHandler, type H3Event } from "h3";
+import { isAuthOnlyPath } from "../../utils/authOnlyPaths";
 import { isKnownAppPath } from "../utils/knownAppPath";
 
 const CACHE_CONTROL = "public, s-maxage=86400, stale-while-revalidate=86400";
+
+function isExternalRequest(event: H3Event): boolean {
+	return Boolean(
+		getRequestHeader(event, "x-forwarded-for")
+			|| getRequestHeader(event, "x-nf-client-connection-ip"),
+	);
+}
 
 export default defineNitroPlugin((nitroApp) => {
 	const guard = defineEventHandler(async (event) => {
@@ -11,9 +19,15 @@ export default defineNitroPlugin((nitroApp) => {
 		if (method !== "GET" && method !== "HEAD") return;
 
 		const pathname = getRequestURL(event).pathname;
+
+		if (!getCookie(event, "__session") && isAuthOnlyPath(pathname)) {
+			return sendRedirect(event, "/login", 302);
+		}
+
 		if (isKnownAppPath(pathname)) {
-			// NETLIFY is not always set on the function runtime; NODE_ENV is.
-			console.info(`[req] ${method} ${pathname}`);
+			if (isExternalRequest(event)) {
+				console.info(`[req] ${method} ${pathname}`);
+			}
 			return;
 		}
 
