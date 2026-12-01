@@ -38,7 +38,8 @@ export default defineEventHandler((event) => {
 		return;
 	}
 
-	setHeader(event, "Vary", "Cookie");
+	// Locale uses Accept-Language on first visit; Vary: Cookie blocked CDN reuse when i18n sets mymdb_locale.
+	setHeader(event, "Vary", "Accept-Language");
 	setHeader(event, "Netlify-CDN-Cache-Control", CACHE_CONTROL);
 	setHeader(event, "Cache-Control", CACHE_CONTROL);
 });

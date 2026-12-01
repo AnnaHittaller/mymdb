@@ -11,7 +11,12 @@ export default defineNitroPlugin((nitroApp) => {
 		if (method !== "GET" && method !== "HEAD") return;
 
 		const pathname = getRequestURL(event).pathname;
-		if (isKnownAppPath(pathname)) return;
+		if (isKnownAppPath(pathname)) {
+			if (process.env.NETLIFY === "true") {
+				console.info(`[req] ${method} ${pathname}`);
+			}
+			return;
+		}
 
 		setResponseStatus(event, 404);
 		setHeader(event, "X-Robots-Tag", "noindex, nofollow");
