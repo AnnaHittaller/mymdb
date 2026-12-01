@@ -1,0 +1,9 @@
+# Static 404s — handled on the CDN, no serverless SSR.
+/*.html    /404.txt    404!
+/*.php     /404.txt    404!
+/.env      /404.txt    404!
+/.git/*    /404.txt    404!
+/wp-admin/*    /404.txt    404!
+/wp-content/*  /404.txt    404!
+/wp-includes/* /404.txt    404!
+/xmlrpc.php    /404.txt    404!

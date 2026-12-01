@@ -40,4 +40,5 @@ export default defineEventHandler((event) => {
 
 	setHeader(event, "Vary", "Cookie");
 	setHeader(event, "Netlify-CDN-Cache-Control", CACHE_CONTROL);
+	setHeader(event, "Cache-Control", CACHE_CONTROL);
 });
