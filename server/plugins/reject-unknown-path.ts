@@ -1,6 +1,7 @@
 import { send, sendRedirect, toEventHandler, type H3Event } from "h3";
 import { isAuthOnlyPath } from "../../utils/authOnlyPaths";
 import { isKnownAppPath } from "../utils/knownAppPath";
+import { needsSignedInCatalog } from "../utils/needsSignedInCatalog";
 
 const CACHE_CONTROL = "public, s-maxage=86400, stale-while-revalidate=86400";
 
@@ -24,8 +25,25 @@ export default defineNitroPlugin((nitroApp) => {
 			return sendRedirect(event, "/login", 302);
 		}
 
+		if (
+			!getCookie(event, "__session")
+			&& pathname.startsWith("/api/")
+			&& needsSignedInCatalog(pathname)
+		) {
+			setResponseStatus(event, 401);
+			setHeader(event, "Content-Type", "text/plain; charset=utf-8");
+			setHeader(event, "Vary", "Cookie");
+			setHeader(event, "Netlify-CDN-Cache-Control", CACHE_CONTROL);
+			setHeader(event, "Cache-Control", CACHE_CONTROL);
+			return send(
+				event,
+				method === "HEAD" ? "" : "Unauthorized",
+				"text/plain; charset=utf-8",
+			);
+		}
+
 		if (isKnownAppPath(pathname)) {
-			if (isExternalRequest(event)) {
+			if (isExternalRequest(event) && !pathname.startsWith("/api/")) {
 				console.info(`[req] ${method} ${pathname}`);
 			}
 			return;
