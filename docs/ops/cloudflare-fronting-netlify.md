@@ -109,7 +109,7 @@ Optional later: **Super Bot Fight Mode** (paid), custom WAF rule to block empty 
 
 **Cloudflare Free** includes **one** rate limiting rule (e.g. US-scoped `/login`). You cannot add a second rule for `POST /api/__session` without replacing that rule or upgrading.
 
-**Origin (this repo):** production Nitro middleware rate-limits **`POST /api/__session`** to **15 requests per minute per IP** (`429` + `Retry-After`). That stops client session-sync loops from burning hundreds of Netlify invocations in a minute. Limit is best-effort per warm serverless instance; still worth it for burst protection.
+**Origin (this repo):** Nitro middleware rate-limits **`POST /api/__session`** (15/min per IP, best-effort per warm instance). Over the cap with an existing `__session` cookie → cheap **201** (no Admin SDK); otherwise **429**. A client fetch debounce collapses vuefire retry loops. **`429` storms** after deploy show up as spikes in **client errors** and **txt** responses in Cloudflare.
 
 For `/login` HTML probes at the edge, keep your existing Cloudflare rate rule if configured.
 

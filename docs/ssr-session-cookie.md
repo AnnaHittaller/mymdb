@@ -19,4 +19,4 @@ nuxt-vuefire only turns this on when SSR is enabled and it can initialize the Ad
 
 ## Abuse and quota
 
-In production, `POST /api/__session` is rate-limited per client IP (15 requests per minute, `429` when exceeded). That blocks runaway client sync loops from exhausting Netlify invocations; normal sign-in uses only a few POSTs per session. See `docs/ops/cloudflare-fronting-netlify.md` for edge caching and Cloudflare limits.
+In production, `POST /api/__session` is rate-limited per client IP (15 requests per minute). When over the cap and a `__session` cookie is already present, the origin returns **201** without calling the Admin SDK (stops retry storms); otherwise it returns **429**. The client also debounces duplicate POSTs in `plugins/session-sync-debounce.client.ts`. See `docs/ops/cloudflare-fronting-netlify.md`.

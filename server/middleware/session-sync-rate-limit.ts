@@ -1,4 +1,5 @@
 import { send } from "h3";
+import { sendSessionSyncAlreadyEstablished } from "../utils/sessionSyncAck";
 import {
 	clientIpFromEvent,
 	consumeSessionSyncRateLimit,
@@ -11,6 +12,10 @@ export default defineEventHandler(async (event) => {
 
 	const result = consumeSessionSyncRateLimit(clientIpFromEvent(event));
 	if (result.allowed) return;
+
+	if (getCookie(event, "__session")) {
+		return sendSessionSyncAlreadyEstablished(event);
+	}
 
 	setResponseStatus(event, 429);
 	setHeader(event, "Retry-After", String(result.retryAfterSec));
