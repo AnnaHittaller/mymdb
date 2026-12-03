@@ -56,7 +56,8 @@
             :suggested="suggestedLocale"
             :loading="localePromptLoading"
             @confirm="confirmLocale"
-            @keep-english="keepEnglishAndContinue" />
+            @keep-english="keepEnglishAndContinue"
+            @dismiss="handleLocaleModalDismiss" />
     </div>
 </template>
 
@@ -85,6 +86,7 @@ const {
     finishAuthAndOfferLocale,
     confirmLocale,
     keepEnglishAndContinue,
+    handleLocaleModalDismiss,
 } = useSignInLocalePrompt()
 
 const {

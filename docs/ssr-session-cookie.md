@@ -16,3 +16,7 @@ nuxt-vuefire only turns this on when SSR is enabled and it can initialize the Ad
 - **The first HTML matches the signed-in user.** A refresh of `/` can render "My movies" and the watchlist instead of the signed-out prompt, and `middleware/auth.ts` can allow a gated page on the server instead of sending the user to `/login` and then bouncing them back after hydration.
 - **The session is not readable by scripts.** An ID token in browser storage can be taken by any script that runs on the page. `__session` cannot. Logout clears it by posting to the same endpoint with no token.
 - **The server can revoke it.** The Admin SDK can check whether the session was revoked and can revoke refresh tokens for that user. A stolen browser profile stops working without waiting for the client token to expire.
+
+## Abuse and quota
+
+In production, `POST /api/__session` is rate-limited per client IP (15 requests per minute, `429` when exceeded). That blocks runaway client sync loops from exhausting Netlify invocations; normal sign-in uses only a few POSTs per session. See `docs/ops/cloudflare-fronting-netlify.md` for edge caching and Cloudflare limits.

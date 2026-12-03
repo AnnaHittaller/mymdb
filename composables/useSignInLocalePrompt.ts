@@ -3,6 +3,7 @@ import type { User } from "firebase/auth";
 import {
 	DEFAULT_APP_LOCALE,
 	isAppLocale,
+	normalizeAppLocale,
 	type AppLocale,
 } from "~/domain/locale/appLocale";
 import { defaultUsername, ensureUserProfile } from "~/composables/userProfile";
@@ -28,13 +29,16 @@ export function shouldOfferLocaleAfterSignIn(wasNewUser: boolean, profileLocale:
 
 export function useSignInLocalePrompt() {
 	const db = useFirestore();
+	const user = useCurrentUser();
 	const userDocument = useUserDocument();
+	const { locale, setLocale } = useI18n();
 	const { changeLocale } = useLocaleProfileSync(userDocument);
 	const open = ref(false);
 	const loading = ref(false);
 	const pendingDestination = ref("/");
 	const suggestedLocale = ref<AppLocale>(detectBrowserLocale());
 	const pendingNavigation = ref<(() => Promise<void>) | null>(null);
+	const ignoreNextDismiss = ref(false);
 
 	async function offerLocaleAfterSignIn(
 		destination: string,
@@ -69,6 +73,7 @@ export function useSignInLocalePrompt() {
 	}
 
 	async function confirmLocale(choice: AppLocale) {
+		ignoreNextDismiss.value = true;
 		loading.value = true;
 		try {
 			await changeLocale(choice);
@@ -77,13 +82,31 @@ export function useSignInLocalePrompt() {
 			pendingNavigation.value = null;
 		} finally {
 			loading.value = false;
+			await nextTick();
+			ignoreNextDismiss.value = false;
 		}
 	}
 
+	function handleLocaleModalDismiss() {
+		if (ignoreNextDismiss.value || loading.value) return;
+		void keepEnglishAndContinue();
+	}
+
 	async function keepEnglishAndContinue() {
-		open.value = false;
-		await pendingNavigation.value?.();
-		pendingNavigation.value = null;
+		loading.value = true;
+		try {
+			if (normalizeAppLocale(locale.value) !== DEFAULT_APP_LOCALE) {
+				await setLocale(DEFAULT_APP_LOCALE);
+			}
+			if (user.value) {
+				await userDocument.setLocale(DEFAULT_APP_LOCALE);
+			}
+			open.value = false;
+			await pendingNavigation.value?.();
+			pendingNavigation.value = null;
+		} finally {
+			loading.value = false;
+		}
 	}
 
 	return {
@@ -94,6 +117,7 @@ export function useSignInLocalePrompt() {
 		finishAuthAndOfferLocale,
 		confirmLocale,
 		keepEnglishAndContinue,
+		handleLocaleModalDismiss,
 		detectBrowserLocale,
 	};
 }

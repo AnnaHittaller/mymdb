@@ -1,5 +1,6 @@
 import type { AppLocale } from "~/domain/locale/appLocale"
 import { normalizeAppLocale } from "~/domain/locale/appLocale"
+import { persistAppLocaleCookie } from "~/composables/persistAppLocaleCookie"
 
 type UserDocumentApi = ReturnType<typeof useUserDocument>
 
@@ -21,7 +22,10 @@ export function useLocaleProfileSync(document: UserDocumentApi) {
 	function syncFromDocument() {
 		const stored = normalizeAppLocale(document.locale.value)
 		if (stored !== normalizeAppLocale(locale.value)) {
-			void setLocale(stored).then(() => refreshCatalogForLocale())
+			void setLocale(stored).then(() => {
+				persistAppLocaleCookie(stored)
+				return refreshCatalogForLocale()
+			})
 		}
 	}
 
@@ -47,6 +51,7 @@ export function useLocaleProfileSync(document: UserDocumentApi) {
 		if (normalizeAppLocale(locale.value) !== normalized) {
 			await setLocale(normalized)
 		}
+		persistAppLocaleCookie(normalized)
 		if (user.value) {
 			await document.setLocale(normalized)
 		}

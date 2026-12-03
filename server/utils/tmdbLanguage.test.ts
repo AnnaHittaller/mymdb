@@ -20,4 +20,12 @@ describe("tmdbLanguage", () => {
 			}),
 		).toBe("hu")
 	})
+
+	it("falls back to Accept-Language without cookie", () => {
+		expect(
+			pickAppLocaleFromRequest({
+				acceptLanguage: "hu-HU,hu;q=0.9",
+			}),
+		).toBe("hu")
+	})
 })

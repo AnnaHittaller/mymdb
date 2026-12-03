@@ -231,8 +231,9 @@ export default defineNuxtConfig({
       { code: 'de', language: 'de-DE', name: 'Deutsch', files: ['de.json', 'dtd.de.json'] },
       { code: 'hu', language: 'hu-HU', name: 'Magyar', files: ['hu.json', 'dtd.hu.json'] },
     ],
+    // No SSR Set-Cookie: locale from Accept-Language at the edge; cookie only on explicit user choice (client).
     detectBrowserLanguage: {
-      useCookie: true,
+      useCookie: false,
       cookieKey: APP_LOCALE_COOKIE,
       fallbackLocale: 'en',
     },

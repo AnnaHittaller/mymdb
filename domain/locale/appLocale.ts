@@ -16,11 +16,25 @@ export const APP_LOCALE_OPTIONS: { label: string; value: AppLocale }[] = [
 	{ label: "Magyar", value: "hu" },
 ]
 
-/** Cookie used by @nuxtjs/i18n (must match nuxt.config `detectBrowserLanguage.cookieKey`). */
+/** Persisted locale after an explicit choice (client `persistAppLocaleCookie`); not set on anonymous SSR. */
 export const APP_LOCALE_COOKIE = "mymdb_locale"
 
 export function isAppLocale(value: string): value is AppLocale {
 	return (APP_LOCALES as readonly string[]).includes(value)
+}
+
+/** First supported language tag from `Accept-Language` (no cookie). */
+export function localeFromAcceptLanguageHeader(
+	header: string | undefined,
+): AppLocale | null {
+	if (!header) return null;
+	for (const part of header.split(",")) {
+		const tag = part.split(";")[0]?.trim();
+		if (!tag) continue;
+		const base = tag.split("-")[0]?.toLowerCase();
+		if (base && isAppLocale(base)) return base;
+	}
+	return null;
 }
 
 export function normalizeAppLocale(value: unknown): AppLocale {

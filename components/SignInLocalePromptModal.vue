@@ -12,6 +12,7 @@ const props = defineProps<{
 const emit = defineEmits<{
 	confirm: [locale: AppLocale];
 	keepEnglish: [];
+	dismiss: [];
 }>();
 
 const filterMenuControl = { highlightOnHover: true };
@@ -33,10 +34,20 @@ function onConfirm() {
 function onKeepEnglish() {
 	emit("keepEnglish");
 }
+
+function onDismiss() {
+	if (props.loading) return;
+	emit("dismiss");
+}
 </script>
 
 <template>
-	<UModal v-model:open="open" :title="$t('auth.localePromptTitle')" :dismissible="false" :ui="{ content: 'max-w-md' }">
+	<UModal
+		v-model:open="open"
+		:title="$t('auth.localePromptTitle')"
+		:dismissible="!loading"
+		:ui="{ content: 'max-w-md' }"
+		@close="onDismiss">
 		<template #body>
 			<div class="space-y-4 p-2">
 				<p class="text-sm text-fg-muted">{{ $t("auth.localePromptBody") }}</p>

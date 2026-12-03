@@ -10,10 +10,11 @@ Cloudflare sits on **DNS** and answers many requests at the edge **before** Netl
 |--------|---------|
 | **CDN cache** | Repeat `GET /`, `/login`, `/register`, static files → fewer Netlify **function** invocations |
 | **Bot Fight Mode** (Free) | Obvious bots challenged or blocked at CF |
-| **WAF / rate rules** (paid tiers) | Cap bursts on `/login`, `/register` |
+| **Cache Rules** (Free: 10 rules) | Cookie-aware HTML cache at the edge (`__session` bypass) |
+| **WAF / rate rules** | Free: **one** rate limiting rule; Pro+ for more |
 | **DDoS / TLS** | At Cloudflare edge, not on origin |
 
-Netlify still hosts the app, Firebase, TMDB proxies, and `__session`. Cloudflare only reduces how often the origin runs.
+Netlify still hosts the app, Firebase, TMDB proxies, and `__session`. Cloudflare only reduces how often the origin runs. **`POST /api/__session`** is capped at the origin (see below) when client sync loops or abuse would burn the invocation quota.
 
 ## Prerequisites
 
@@ -46,30 +47,57 @@ Use the exact targets from Netlify **Domain management** → DNS instructions. A
 
 SSL/TLS mode: **Full (strict)** once Netlify serves a valid certificate for `mymdb.eu`.
 
-## 4. Cache rules (high impact)
+## 4. Caching (Free plan)
 
-**Rules** → **Page Rules** (Free: limited count) or **Cache Rules** (newer UI):
+Use **both** Page Rules (3 slots) and **Cache Rules** (10 on Free). **Cache Rules** take precedence over Page Rules for cache behaviour.
 
-For **Free**, one combined pattern if needed:
+### Page Rules (keep as today)
 
-- **URL**: `mymdb.eu/login*` OR create separate rules for `/`, `/login`, `/register`
-- **Settings**: Cache Level **Cache Everything**, **Edge TTL** 1 day (adjust later)
+| Pattern | Setting |
+|---------|---------|
+| `*mymdb.eu/api/*` | Cache Level: **Bypass** |
+| `*mymdb.eu/login*` | Cache Everything + edge/browser TTL (e.g. 2h / 1d) |
+| `*mymdb.eu/register*` | Same as login |
 
-Better (Cache Rules, if available):
+**Page Rules do not include “Bypass Cache on Cookie” on Free** (Business / Enterprise only). Do not add “Cache Everything” on `/` via Page Rules alone — signed-in users could get a cached anonymous shell.
 
-1. **Anonymous HTML shell**  
-   - Expression: `(http.host eq "mymdb.eu" and http.request.uri.path in {"/" "/login" "/register" "/legal" "/about" "/contact"})`  
-   - Cache eligibility: **Eligible**  
-   - Edge TTL: 1 hour – 1 day  
-   - Optional: bypass cache when `http.cookie` contains `__session` (requires Cache Rules with cookie bypass on paid or expression)
+### Cache Rules (cookie-safe HTML)
 
-2. **Static assets**  
-   - `starts_with(http.request.uri.path, "/_nuxt/")` → long TTL (already immutable)
+Use **Rules → Cache Rules**, not **Cache Response Rules**. Cache Rules decide eligibility at the **request** edge. Cache Response Rules only adjust headers on **responses** and do not replace this pattern.
 
-3. **Do not cache**  
-   - `/api/*`, `POST` methods, anything with `__session` cookie
+Create **two** rules, in **this list order** (when both match, the **later** rule wins):
 
-Signed-in users must not get a cached anonymous homepage. If cookie bypass is not available on Free, prefer caching only **`/login`** and **`/register`** (what your logs show bots hammering).
+1. **Rule name:** `Cache anonymous homepage`  
+   - **Custom filter expression:**
+
+     ```
+     (http.host eq "mymdb.eu" and http.request.uri.path eq "/" and http.request.method eq "GET")
+     ```
+
+   - **Cache eligibility:** Eligible for cache  
+   - **Edge TTL (optional):** Add setting → Override → e.g. **2 hours** (align with login Page Rule), or respect origin (`Cache-Control` already marks anonymous `/` cacheable).
+
+2. **Rule name:** `Bypass cache when signed in`  
+   - Place this rule **below** rule 1 in the list.  
+   - **Custom filter expression:**
+
+     ```
+     (http.host eq "mymdb.eu" and http.cookie contains "__session")
+     ```
+
+   - **Cache eligibility:** Bypass cache  
+
+Rule 2 applies to signed-in traffic (including `GET /` with a session cookie) and overrides rule 1. Anonymous `GET /` can return `cf-cache-status: HIT` on repeat views.
+
+Optional later: widen rule 1’s path list (`/legal`, `/about`, …) using `http.request.uri.path in {"/" "/legal" ...}`.
+
+**Locale and `Set-Cookie`:** Anonymous SSR does **not** emit `mymdb_locale` (see `detectBrowserLanguage.useCookie: false` in `nuxt.config.ts`). The cookie is set **on the client** only after an explicit language choice. That keeps `GET /` cacheable at Cloudflare on Free. **Cache Key** cookie controls are Enterprise-only; do not rely on them.
+
+### Do not cache at the edge
+
+- `/api/*` (Page Rule bypass)
+- `POST` methods (including `POST /api/__session`)
+- Requests with `__session` (Cache Rule 2)
 
 ## 5. Bot protection
 
@@ -77,32 +105,40 @@ Signed-in users must not get a cached anonymous homepage. If cookie bypass is no
 
 Optional later: **Super Bot Fight Mode** (paid), custom WAF rule to block empty User-Agent (you already block this on Netlify UA blocker — CF adds another layer).
 
-## 6. Rate limiting (optional, paid)
+## 6. Rate limiting
 
-If `/login` probes stay high:
+**Cloudflare Free** includes **one** rate limiting rule (e.g. US-scoped `/login`). You cannot add a second rule for `POST /api/__session` without replacing that rule or upgrading.
 
-- Rule: `http.request.uri.path eq "/login"` or `/register`  
-- Rate: e.g. 60 requests / minute / IP → **Block** or **Challenge**
+**Origin (this repo):** production Nitro middleware rate-limits **`POST /api/__session`** to **15 requests per minute per IP** (`429` + `Retry-After`). That stops client session-sync loops from burning hundreds of Netlify invocations in a minute. Limit is best-effort per warm serverless instance; still worth it for burst protection.
+
+For `/login` HTML probes at the edge, keep your existing Cloudflare rate rule if configured.
 
 ## 7. Verify
 
-1. `curl -sI https://mymdb.eu/` → look for `cf-cache-status: HIT` on repeat requests.
-2. Netlify **Functions** chart: invocations/hour should drop vs pre-Cloudflare.
-3. Google sign-in still works (authorized domains unchanged).
-4. Signed-in: hard refresh `/` — lists still yours (if you cached `/` without cookie bypass, disable cache on `/` until cookie rule exists).
+1. Anonymous: `curl -sI https://mymdb.eu/ | grep -i cf-cache-status` twice → expect `MISS` then `HIT` after Cache Rules deploy.
+2. Signed-in browser: hard refresh `/` — watchlist still correct (bypass rule).
+3. Netlify **Functions** chart: invocations/hour should drop vs pre-Cloudflare.
+4. Google sign-in still works (authorized domains unchanged).
 
 ## 8. What stays on Netlify
 
 - Builds, env vars, User Agent Blocker, `guest-auth-redirect` edge function
-- Server handler for cache misses, API routes, `POST /api/__session`
-- Legacy **125k invocations** meter — Cloudflare only lowers the **arrival rate**
+- Server handler for cache misses, API routes, `POST /api/__session` (rate-limited)
+- Legacy **125k invocations** meter — Cloudflare lowers the **arrival rate**; origin cap catches session POST storms
 
 ## Rollback
 
-Set DNS back to Netlify-only nameservers or grey-cloud records (DNS only, no proxy) if something breaks. Remove Cloudflare cache rules if stale login page appears.
+Set DNS back to Netlify-only nameservers or grey-cloud records (DNS only, no proxy) if something breaks. Remove or reorder Cache Rules if a stale anonymous homepage appears (purge cache after deploys).
 
 ## Order of operations with this repo
 
 1. Deploy **guest auth edge redirect** + Nitro guard (browse/register bots stop running full SSR).
 2. Observe Netlify logs for a day.
 3. Add Cloudflare if `/login` volume is still too high for the monthly cap.
+4. Deploy **session sync rate limit** + Cache Rules for `/` when ready.
+
+## Pitfalls
+
+- Unknown-path guard must allow **`/_i18n/`**, **`/_nuxt`**, not only page routes.
+- Caching `/` via Page Rules only on Free (no cookie bypass) risks signed-in users seeing the anonymous shell — use **Cache Rules** with `http.cookie contains "__session"` bypass instead.
+- A stuck PWA / service worker can loop **`POST /api/__session`** from a real IP without you actively browsing — clear site data if invocations spike again.
