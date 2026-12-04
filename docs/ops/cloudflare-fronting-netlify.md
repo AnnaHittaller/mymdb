@@ -91,7 +91,7 @@ Rule 2 applies to signed-in traffic (including `GET /` with a session cookie) an
 
 Optional later: widen rule 1’s path list (`/legal`, `/about`, …) using `http.request.uri.path in {"/" "/legal" ...}`.
 
-**Locale and `Set-Cookie`:** Anonymous SSR does **not** emit `mymdb_locale` (see `detectBrowserLanguage.useCookie: false` in `nuxt.config.ts`). The cookie is set **on the client** only after an explicit language choice. That keeps `GET /` cacheable at Cloudflare on Free. **Cache Key** cookie controls are Enterprise-only; do not rely on them.
+**Locale:** Anonymous HTML is English, so `GET /` stays one cache entry on Free. A guest whose browser language is `de` or `hu` switches after the page mounts. Signed-in language is on the user document, and `__session` already bypasses this cache. Do not bring back `mymdb_locale`. **Cache Key** cookie controls are Enterprise-only.
 
 ### Do not cache at the edge
 

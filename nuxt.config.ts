@@ -2,7 +2,6 @@ import { readFile } from 'node:fs/promises'
 import { findExports } from 'mlly'
 import { defineNuxtConfig } from 'nuxt/config'
 import { glob } from 'tinyglobby'
-import { APP_LOCALE_COOKIE } from './domain/locale/appLocale'
 
 const firebaseEmulatorsActive =
   process.env.NUXT_E2E === 'true' ||
@@ -232,12 +231,8 @@ export default defineNuxtConfig({
       { code: 'de', language: 'de-DE', name: 'Deutsch', files: ['de.json', 'dtd.de.json'] },
       { code: 'hu', language: 'hu-HU', name: 'Magyar', files: ['hu.json', 'dtd.hu.json'] },
     ],
-    // No SSR Set-Cookie: locale from Accept-Language at the edge; cookie only on explicit user choice (client).
-    detectBrowserLanguage: {
-      useCookie: false,
-      cookieKey: APP_LOCALE_COOKIE,
-      fallbackLocale: 'en',
-    },
+    // Cached anonymous HTML stays English. Guests switch to de/hu after mount from the browser language.
+    detectBrowserLanguage: false,
     bundle: {
       fullInstall: true,
     },

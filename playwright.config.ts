@@ -52,6 +52,7 @@ export default defineConfig<ConfigOptions>({
 	timeout: 120_000,
 	use: {
 		...devices["Desktop Chrome"],
+		locale: "en-US",
 		// Prefer installed Chrome so `npx playwright install chromium` is optional locally.
 		channel: "chrome",
 		nuxt: {

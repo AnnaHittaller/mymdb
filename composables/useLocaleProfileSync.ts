@@ -1,6 +1,5 @@
 import type { AppLocale } from "~/domain/locale/appLocale"
 import { normalizeAppLocale } from "~/domain/locale/appLocale"
-import { persistAppLocaleCookie } from "~/composables/persistAppLocaleCookie"
 
 type UserDocumentApi = ReturnType<typeof useUserDocument>
 
@@ -8,6 +7,11 @@ export function useLocaleProfileSync(document: UserDocumentApi) {
 	const user = useCurrentUser()
 	const { locale, setLocale } = useI18n()
 	const catalogStamp = ref(0)
+	const applyProfileLocale = ref(false)
+
+	onMounted(() => {
+		applyProfileLocale.value = true
+	})
 
 	async function refreshCatalogForLocale() {
 		if (import.meta.client) {
@@ -20,28 +24,15 @@ export function useLocaleProfileSync(document: UserDocumentApi) {
 	}
 
 	function syncFromDocument() {
+		if (!applyProfileLocale.value || !user.value) return
 		const stored = normalizeAppLocale(document.locale.value)
-		if (stored !== normalizeAppLocale(locale.value)) {
-			void setLocale(stored).then(() => {
-				persistAppLocaleCookie(stored)
-				return refreshCatalogForLocale()
-			})
-		}
+		if (stored === normalizeAppLocale(locale.value)) return
+		void setLocale(stored).then(() => refreshCatalogForLocale())
 	}
 
 	watch(
-		() => user.value?.uid,
-		(uid) => {
-			if (!uid) return
-			syncFromDocument()
-		},
-		{ immediate: true },
-	)
-
-	watch(
-		() => document.locale.value,
+		() => [applyProfileLocale.value, user.value?.uid, document.locale.value] as const,
 		() => {
-			if (!user.value) return
 			syncFromDocument()
 		},
 	)
@@ -51,7 +42,6 @@ export function useLocaleProfileSync(document: UserDocumentApi) {
 		if (normalizeAppLocale(locale.value) !== normalized) {
 			await setLocale(normalized)
 		}
-		persistAppLocaleCookie(normalized)
 		if (user.value) {
 			await document.setLocale(normalized)
 		}

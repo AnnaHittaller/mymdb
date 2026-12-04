@@ -16,8 +16,15 @@ export const APP_LOCALE_OPTIONS: { label: string; value: AppLocale }[] = [
 	{ label: "Magyar", value: "hu" },
 ]
 
-/** Persisted locale after an explicit choice (client `persistAppLocaleCookie`); not set on anonymous SSR. */
+/** Legacy explicit-choice cookie. No longer written. Cleared on the client so a stale value cannot steer API locale. */
 export const APP_LOCALE_COOKIE = "mymdb_locale"
+
+/** Primary browser language for a guest, after mount. English and unsupported tags stay on the default. */
+export function guestLocaleFromLanguageTag(tag: string | undefined): AppLocale | null {
+	const base = tag?.split("-")[0]?.toLowerCase()
+	if (base === "de" || base === "hu") return base
+	return null
+}
 
 export function isAppLocale(value: string): value is AppLocale {
 	return (APP_LOCALES as readonly string[]).includes(value)

@@ -4,6 +4,7 @@ import {
 	appLocaleToIso639,
 	appLocaleToTmdbLanguage,
 	DEFAULT_APP_LOCALE,
+	guestLocaleFromLanguageTag,
 	localeFromAcceptLanguageHeader,
 	normalizeAppLocale,
 	tmdbLanguageToIso639,
@@ -28,6 +29,14 @@ describe("appLocale", () => {
 
 	it("exposes stable cookie name", () => {
 		expect(APP_LOCALE_COOKIE).toBe("mymdb_locale")
+	})
+
+	it("reads a guest browser language only for de and hu", () => {
+		expect(guestLocaleFromLanguageTag("de-AT")).toBe("de")
+		expect(guestLocaleFromLanguageTag("hu")).toBe("hu")
+		expect(guestLocaleFromLanguageTag("en-US")).toBeNull()
+		expect(guestLocaleFromLanguageTag("fr-FR")).toBeNull()
+		expect(guestLocaleFromLanguageTag(undefined)).toBeNull()
 	})
 
 	it("reads Accept-Language", () => {
