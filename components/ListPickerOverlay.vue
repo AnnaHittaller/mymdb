@@ -27,6 +27,16 @@ const sharedListIds = computed(() =>
 );
 
 function onSharedViewUpdate(sharedListId: string, view: CollaborativeListView | null) {
+	const prev = sharedViews.value.get(sharedListId) ?? null;
+	if (prev === view) return;
+	if (
+		prev
+		&& view
+		&& prev.updatedAt === view.updatedAt
+		&& prev.items === view.items
+	) {
+		return;
+	}
 	const next = new Map(sharedViews.value);
 	next.set(sharedListId, view);
 	sharedViews.value = next;

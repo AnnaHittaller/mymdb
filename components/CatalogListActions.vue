@@ -46,7 +46,7 @@ async function toggleWatchNext() {
 		<UButton
 			variant="outline"
 			color="primary"
-			:icon="inWatchNext ? 'i-heroicons-play-circle-solid' : 'i-heroicons-play-circle'"
+			icon="i-heroicons-play-circle"
 			:label="inWatchNext ? $t('detail.inWatchNext') : $t('detail.addWatchNext')"
 			:block="block"
 			:size="size"

@@ -157,7 +157,7 @@ async function onShare() {
 					size="icon"
 					square
 					:ui="watchNextButtonUi"
-					:icon="inWatchNext ? 'i-heroicons-play-circle-solid' : 'i-heroicons-play-circle'"
+					icon="i-heroicons-play-circle"
 					:aria-label="watchNextLabel"
 					:disabled="!payload"
 					@click="toggleWatchNext" />
@@ -181,7 +181,7 @@ async function onShare() {
 					size="icon"
 					square
 					:ui="seenButtonUi"
-					:icon="seen ? 'i-heroicons-check-badge-solid' : 'i-heroicons-check-badge'"
+					icon="i-heroicons-check-badge"
 					:aria-label="seenLabel"
 					:disabled="!payload"
 					@click="toggleSeen" />

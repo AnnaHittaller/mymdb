@@ -165,6 +165,9 @@ export default defineNuxtConfig({
     preference: 'dark',
     fallback: 'dark',
     classSuffix: '',
+    // Dark-only app: avoid stale localStorage `system`/`light` breaking Nuxt UI on mobile.
+    storageKey: 'mymdb-color-mode',
+    persistOnLoad: false,
   },
 
   icon: {

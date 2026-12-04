@@ -227,9 +227,7 @@ async function onShare() {
 						:class="watchNextClass"
 						:aria-label="inWatchNext ? $t('detail.removeWatchNext') : $t('detail.addWatchNext')"
 						@click="toggleWatchNext">
-						<UIcon
-							:name="inWatchNext ? 'i-heroicons-play-circle-solid' : 'i-heroicons-play-circle'"
-							class="size-6" />
+						<UIcon name="i-heroicons-play-circle" class="size-6" />
 					</button>
 				</MovieCardIconTooltip>
 				<MovieCardIconTooltip
@@ -240,9 +238,7 @@ async function onShare() {
 						:class="seenClass"
 						:aria-label="seen ? $t('detail.unmarkSeen') : $t('detail.markSeen')"
 						@click="toggleSeen">
-						<UIcon
-							:name="seen ? 'i-heroicons-check-badge-solid' : 'i-heroicons-check-badge'"
-							class="size-6" />
+						<UIcon name="i-heroicons-check-badge" class="size-6" />
 					</button>
 				</MovieCardIconTooltip>
 			</template>

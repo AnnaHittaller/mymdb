@@ -47,7 +47,7 @@ const genreClass = computed(() =>
 		</p>
 		<span
 			v-if="releaseBadge"
-			class="mt-auto inline-flex w-fit rounded-md bg-primary px-2 py-1 text-base font-medium leading-snug text-inverted">
+			class="mt-auto inline-flex w-fit items-center justify-center rounded-md bg-primary px-2 py-1 text-center text-base font-medium leading-none text-inverted">
 			{{ releaseBadge }}
 		</span>
 	</div>
