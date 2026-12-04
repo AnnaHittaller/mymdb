@@ -98,7 +98,8 @@ export default defineNuxtConfig({
   ],
 
   pwa: {
-    registerType: 'prompt',
+    // autoUpdate: installed PWAs must pick up the session-mint fix without an uninstall.
+    registerType: 'autoUpdate',
     manifest: pwaManifest,
     generateSW: {
       globPatterns: ['**/*.{js,css,woff2,png,ico,svg}'],
@@ -256,6 +257,13 @@ export default defineNuxtConfig({
     : {},
 
   hooks: {
+    // nuxt-vuefire's mint plugin force-refreshes the ID token inside onIdTokenChanged,
+    // which fires the listener again. Drop it; plugins/mint-session-cookie.client.ts replaces it.
+    'app:resolve'(app) {
+      app.plugins = app.plugins.filter((plugin: { src?: string }) => {
+        return !String(plugin.src ?? '').replace(/\\/g, '/').includes('auth/plugin-mint-cookie.client')
+      })
+    },
     async 'imports:extend'(imports) {
       const files = await glob(['composables/*.{ts,js,mjs}', 'utils/*.{ts,js,mjs}'], {
         absolute: true,

@@ -19,4 +19,6 @@ nuxt-vuefire only turns this on when SSR is enabled and it can initialize the Ad
 
 ## Abuse and quota
 
-In production, `POST /api/__session` is rate-limited per client IP (15 requests per minute). When over the cap and a `__session` cookie is already present, the origin returns **201** without calling the Admin SDK (stops retry storms); otherwise it returns **429**. The client also debounces duplicate POSTs in `plugins/session-sync-debounce.client.ts`. See `docs/ops/cloudflare-fronting-netlify.md`.
+`nuxt-vuefire`'s stock client calls `getIdToken(true)` inside `onIdTokenChanged`. A forced refresh emits `onIdTokenChanged` again, so a signed-in client posts `/api/__session` about once a second. This app removes that plugin (`nuxt.config` `app:resolve`) and mints in `plugins/mint-session-cookie.client.ts`: reuse the current ID token, force-refresh only when it is older than 4 minutes (VueFire answers **301** and does not set the cookie when the token is older than 5), retry that 301 once, and skip a POST when that token was already sent. The PWA uses `registerType: 'autoUpdate'` so installed apps load that client without an uninstall.
+
+In production, `POST /api/__session` is still rate-limited per client IP (15 requests per minute) as a backstop. Over the cap with an existing `__session` cookie, the origin returns **201** without the Admin SDK; otherwise **429**. See `docs/ops/cloudflare-fronting-netlify.md`.
