@@ -1,6 +1,6 @@
 import { doc } from "firebase/firestore";
 import type { ComputedRef, InjectionKey } from "vue";
-import { useCurrentUser, useDocument, useFirestore } from "vuefire";
+import { useCurrentUser, useDocument, useFirebaseAuth, useFirestore } from "vuefire";
 import { CACHE_DURATION, CATALOG_SUMMARY_CHUNK } from "../constants/movie";
 import {
 	createUserDocument,
@@ -76,7 +76,18 @@ const userDocumentKey: InjectionKey<UserDocumentApi> = Symbol("user-document");
 export function provideUserDocument() {
 	const user = useCurrentUser();
 	const db = useFirestore();
-	const userRef = computed(() => (user.value?.uid ? doc(db, "users", user.value.uid) : null));
+	// Wait until Firebase Auth has a token. A session-hydrated user is visible
+	// before that, and the first Firestore listen is then denied and stays empty.
+	const authReady = ref(false);
+	onMounted(() => {
+		const pending = useFirebaseAuth()?.authStateReady() ?? Promise.resolve();
+		void pending.finally(() => {
+			authReady.value = true;
+		});
+	});
+	const userRef = computed(() =>
+		authReady.value && user.value?.uid ? doc(db, "users", user.value.uid) : null,
+	);
 	const userDoc = useDocument(userRef);
 	const version = ref(0);
 	const offlineReady = import.meta.client ? useOfflineReady() : null;
