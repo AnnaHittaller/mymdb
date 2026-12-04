@@ -1,5 +1,6 @@
 <script setup lang="ts">
 const user = useCurrentUser();
+const ready = useAfterHydration();
 
 /** Match prior toolbar profile `UAvatar` sizing. */
 const toolbarIconClass = "size-10 shrink-0";
@@ -10,7 +11,7 @@ const toolbarIconClass = "size-10 shrink-0";
 		<div class="flex w-full flex-row items-center justify-between gap-2 max-sm:min-h-10 sm:hidden">
 			<Logo class="m-0 shrink-0 [&_a]:justify-start" />
 			<NuxtLink
-				v-if="user"
+				v-if="ready && user"
 				to="/profile"
 				:class="[toolbarIconClass, 'group rounded-full']"
 				:aria-label="$t('nav.profile')">

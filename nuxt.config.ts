@@ -125,16 +125,10 @@ export default defineNuxtConfig({
           handler: 'NetworkOnly',
         },
         {
+          // Never serve a cached document. Stale HTML plus a new bundle is a hydration
+          // mismatch, and that mismatch is what drops the sidebar under the page.
           urlPattern: ({ request }) => request.mode === 'navigate',
-          handler: 'NetworkFirst',
-          options: {
-            cacheName: 'mymdb-html',
-            networkTimeoutSeconds: 3,
-            expiration: {
-              maxEntries: 32,
-              maxAgeSeconds: 60 * 60 * 24,
-            },
-          },
+          handler: 'NetworkOnly',
         },
       ],
     },
@@ -165,6 +159,9 @@ export default defineNuxtConfig({
     preference: 'dark',
     fallback: 'dark',
     classSuffix: '',
+    // Dark-only app: avoid stale localStorage `system`/`light` breaking Nuxt UI on mobile.
+    storageKey: 'mymdb-color-mode',
+    persistOnLoad: false,
   },
 
   icon: {

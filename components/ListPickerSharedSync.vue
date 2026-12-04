@@ -11,9 +11,23 @@ const emit = defineEmits<{
 
 const { view } = useSharedList(() => props.sharedListId);
 
-watchEffect(() => {
-	emit("update", props.sharedListId, view.value);
-});
+function viewSignature(v: CollaborativeListView | null): string {
+	if (!v) return "";
+	return `${v.updatedAt}:${v.items.length}`;
+}
+
+let lastSignature = "";
+
+watch(
+	view,
+	(v) => {
+		const signature = viewSignature(v);
+		if (signature === lastSignature) return;
+		lastSignature = signature;
+		emit("update", props.sharedListId, v);
+	},
+	{ flush: "post" },
+);
 </script>
 
 <template>

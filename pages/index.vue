@@ -8,9 +8,10 @@ definePageMeta({
 
 const { t } = useI18n()
 const user = useCurrentUser()
+const ready = useAfterHydration()
 const { lists, catalogPrefs } = useUserDocument()
 
-const upcomingPrefs = computed(() => (user.value ? catalogPrefs.value : null))
+const upcomingPrefs = computed(() => (ready.value && user.value ? catalogPrefs.value : null))
 const { data: trendingMovies } = useTrendingCatalog('movie', { server: true })
 const { data: trendingShows } = useTrendingCatalog('tv', { server: true })
 
@@ -22,12 +23,12 @@ const { data: upcomingItems, pending: upcomingPending } = useUpcomingCatalog(upc
 <template>
     <div class="max-w-full">
         <Hero />
-        <template v-if="user">
+        <template v-if="ready && user">
             <UserListsSection
                 :limit="6"
                 :show-see-all="lists.length > 6" />
         </template>
-        <div v-else class="flex flex-col items-start gap-4 px-8 pb-8">
+        <div v-else-if="ready" class="flex flex-col items-start gap-4 px-8 pb-8">
             <p class="text-lg">{{ $t('home.signInPrompt') }}</p>
             <div class="flex gap-4">
                 <UButton :to="{ path: '/login', query: { redirect: '/' } }" :label="$t('nav.signIn')" class="text-lg" />

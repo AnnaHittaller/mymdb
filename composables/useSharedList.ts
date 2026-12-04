@@ -1,4 +1,4 @@
-import { doc } from "firebase/firestore";
+import { doc, type DocumentReference } from "firebase/firestore";
 import type { MaybeRefOrGetter } from "vue";
 import { useCurrentUser, useDocument, useFirestore } from "vuefire";
 import { parseSharedList } from "../domain/collab/parseSharedList";
@@ -13,7 +13,14 @@ export function useSharedList(sharedListId: MaybeRefOrGetter<string | null | und
 		const raw = toValue(sharedListId)?.trim() ?? "";
 		return isCollaborativeListId(raw) ? raw : "";
 	});
-	const listRef = computed(() => (id.value ? doc(db, SHARED_LISTS_COLLECTION, id.value) : null));
+	const listRef = shallowRef<DocumentReference | null>(null);
+	watch(
+		id,
+		(nextId) => {
+			listRef.value = nextId ? doc(db, SHARED_LISTS_COLLECTION, nextId) : null;
+		},
+		{ immediate: true },
+	);
 	const snapshot = useDocument(listRef);
 	const pending = computed(() => Boolean(id.value) && snapshot.pending.value);
 	const error = computed(() => snapshot.error.value ?? null);

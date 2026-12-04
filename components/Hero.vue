@@ -12,6 +12,8 @@ import { localizeTmdbGenreNames } from "~/domain/locale/tmdbGenreLabels";
 
 const { locale } = useI18n();
 const user = useCurrentUser();
+const ready = useAfterHydration();
+const signedIn = computed(() => ready.value && !!user.value);
 const { data: trendingItems } = await useTrendingHero();
 
 const backdropSizes = "(max-width: 639px) calc(100vw - 2rem), calc(100vw - 7.25rem - 2rem)";
@@ -143,9 +145,9 @@ async function onWatchTrailer(item: TrendingItem) {
 				<div class="@container relative z-10 flex w-full justify-center">
 					<div
 						class="relative flex h-fit w-full min-h-0 flex-col items-center gap-4 rounded-xl border border-border-default bg-surface-overlay/70 p-4 backdrop-blur-md @min-[300px]:@max-[399px]:grid @min-[300px]:@max-[399px]:w-full @min-[300px]:@max-[399px]:grid-cols-[8.5rem_1fr] @min-[300px]:@max-[399px]:items-start @min-[300px]:@max-[399px]:gap-x-4 @min-[300px]:@max-[399px]:gap-y-2 @min-[400px]:w-[min(100%,680px,max(400px,72%))] @min-[400px]:flex-row @min-[400px]:items-stretch"
-						:class="user ? 'cursor-pointer' : undefined">
+						:class="signedIn ? 'cursor-pointer' : undefined">
 						<NuxtLink
-							v-if="user"
+							v-if="signedIn"
 							:to="catalogDetailPath(item.id, itemMediaType(item))"
 							class="absolute inset-0 z-0 rounded-xl"
 							:aria-label="item.title" />
@@ -195,7 +197,7 @@ async function onWatchTrailer(item: TrendingItem) {
 										class="self-start"
 										:ui="{ leadingIcon: 'size-5' }"
 										@play="onWatchTrailer(item)" />
-									<HeroTrendingListControls v-if="user" :item="item" />
+									<HeroTrendingListControls v-if="signedIn" :item="item" />
 								</div>
 							</div>
 						</div>

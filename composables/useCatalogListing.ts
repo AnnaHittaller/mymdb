@@ -63,6 +63,7 @@ function patchLeavingSearch(patch: Record<string, string | undefined>) {
 
 export function useCatalogListing() {
 	const route = useRoute()
+	const { locale } = useI18n()
 	const page = ref(1)
 	const movies = ref<CatalogCard[]>([])
 	const hasMore = ref(false)
@@ -197,9 +198,10 @@ export function useCatalogListing() {
 	const searchDimmed = computed(() => filtersActive.value)
 
 	const fetchSignature = computed(() => {
-		if (mode.value === "search") return `search|${q.value}`
+		if (mode.value === "search") return `search|${q.value}|${locale.value}`
 		return [
 			"discover",
+			locale.value,
 			media.value,
 			sort.value,
 			rating.value,
@@ -228,10 +230,11 @@ export function useCatalogListing() {
 			const castIds = castIdsFromWithCastParam(withCastParam.value)
 			const response = await $fetch<BrowseListing>("/api/catalog/browse", {
 				query: searchMode
-					? { q: q.value, page: requestedPage }
+					? { q: q.value, page: requestedPage, language: locale.value }
 					: {
 						media: media.value,
 						page: requestedPage,
+						language: locale.value,
 						sort: discoverSortQueryValue(sort.value),
 						rating: rating.value > 0 ? rating.value : undefined,
 						genres: genreIds.value.length ? genreIds.value.join(",") : undefined,

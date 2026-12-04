@@ -10,7 +10,7 @@ type PlayOptions = {
 
 export function useTrailerPlayback() {
 	const toast = useToast();
-	const { t } = useI18n();
+	const { t, locale } = useI18n();
 	const { isOffline } = useOfflineReady();
 	const modalOpen = ref(false);
 	const activeTitle = ref("");
@@ -38,7 +38,7 @@ export function useTrailerPlayback() {
 		loading.value = true;
 		try {
 			const response = await $fetch<TrailerVideoResponse>("/api/catalog/videos", {
-				query: { id: options.id, mediaType: options.mediaType },
+				query: { id: options.id, mediaType: options.mediaType, language: locale.value },
 			});
 			if (!response.trailer) {
 				toast.add({

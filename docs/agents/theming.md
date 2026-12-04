@@ -10,7 +10,7 @@ Rules for UI color and styling in this app. The full hex table and region map li
 
 ## App shell (dark-only)
 
-The app runs in dark mode only (`colorMode.preference: 'dark'` in `nuxt.config.ts`). Do not reintroduce `dark:` prefixes or light body backgrounds without an explicit product decision.
+The app runs in dark mode only (`colorMode.preference: 'dark'` in `nuxt.config.ts`, `plugins/color-mode-dark.client.ts` resets stray stored preferences). Do not reintroduce `dark:` prefixes or light body backgrounds without an explicit product decision.
 
 | Area | Utility |
 |------|---------|

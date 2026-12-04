@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { POSTER_SUGGESTION_IMAGE_URL } from "~/constants/movie";
+import type { CatalogUpdate } from "~/domain/user-document/createUserDocument";
 import { sharedItemsAsUserMovies } from "~/domain/collab/pointers";
 import type { UserList } from "~/types/list";
 import type { UserMovie } from "~/types/movie";
-import { defaultMediaType } from "~/utils/catalogKey";
+import { catalogKey, defaultMediaType } from "~/utils/catalogKey";
 
 const props = defineProps<{
 	title: string;
@@ -13,7 +14,7 @@ const props = defineProps<{
 	list?: UserList;
 }>();
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
 const sharedListId = computed(() => (props.list?.kind === "shared" ? props.list.sharedListId : ""));
 const { view: sharedView } = useSharedList(sharedListId);
 const collaborative = computed(() => props.list?.kind === "shared");
@@ -55,6 +56,42 @@ const sortedWithPoster = computed(() =>
 
 const previewPosters = computed(() => sortedWithPoster.value.slice(0, 4));
 
+const localizedPosterByKey = ref<Record<string, string>>({});
+let posterRequest = 0;
+watch(
+	() =>
+		[
+			locale.value,
+			previewPosters.value.map((movie) => catalogKey(movie.id, movie.mediaType)).join(","),
+		] as const,
+	async ([language, entries]) => {
+		const request = ++posterRequest;
+		if (!entries) {
+			localizedPosterByKey.value = {};
+			return;
+		}
+		try {
+			const summaries = await $fetch<CatalogUpdate[]>("/api/catalog/summaries", {
+				query: { entries, language },
+			});
+			if (request !== posterRequest) return;
+			const next: Record<string, string> = {};
+			for (const summary of summaries) {
+				if (!summary.poster) continue;
+				next[catalogKey(summary.id, summary.mediaType)] = summary.poster;
+			}
+			localizedPosterByKey.value = next;
+		} catch {
+			if (request !== posterRequest) return;
+		}
+	},
+	{ immediate: true },
+);
+
+function previewPosterPath(movie: UserMovie) {
+	return localizedPosterByKey.value[catalogKey(movie.id, movie.mediaType)] || movie.poster;
+}
+
 const countLabel = computed(() => {
 	const n = displayMovies.value.length;
 	return n === 1 ? t("lists.titleCountOne") : t("lists.titleCount", { count: n });
@@ -92,7 +129,7 @@ const arrowButtonUi = {
 						:key="`${defaultMediaType(movie.mediaType)}-${movie.id}`"
 						class="relative aspect-2/3 min-w-0 overflow-hidden rounded bg-surface-poster @min-[420px]:w-14 @min-[420px]:shrink-0 @min-[420px]:lg:w-16">
 						<img
-							:src="`${POSTER_SUGGESTION_IMAGE_URL}${movie.poster}`"
+							:src="`${POSTER_SUGGESTION_IMAGE_URL}${previewPosterPath(movie)}`"
 							:alt="''"
 							width="154"
 							height="231"

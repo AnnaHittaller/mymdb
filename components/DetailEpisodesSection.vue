@@ -17,7 +17,7 @@ const props = defineProps<{
 	seasons: TvSeasonSummary[];
 }>();
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
 
 const {
 	showTvSeasonCheck,
@@ -209,6 +209,7 @@ async function loadSeason(seasonNumber: number) {
 	try {
 		const data = await $fetch<DetailSeasonResponse>(
 			`/api/tv/${props.showId}/season/${seasonNumber}`,
+			{ query: { language: locale.value } },
 		);
 		if (seasonNumberFrom(selectedSeason.value) !== seasonNumber) return;
 		seasonCache.set(seasonNumber, data);
@@ -230,6 +231,13 @@ async function loadSeason(seasonNumber: number) {
 
 watch(selectedSeason, (value) => {
 	const seasonNumber = seasonNumberFrom(value);
+	if (seasonNumber == null) return;
+	void loadSeason(seasonNumber);
+});
+
+watch(locale, () => {
+	seasonCache.clear();
+	const seasonNumber = seasonNumberFrom(selectedSeason.value);
 	if (seasonNumber == null) return;
 	void loadSeason(seasonNumber);
 });
