@@ -7,6 +7,16 @@ describe("tmdbLanguage", () => {
 		expect(resolveTmdbLanguage()).toBe("en-US")
 	})
 
+	it("prefers an explicit query/override over the request header", () => {
+		expect(
+			pickAppLocaleFromRequest({
+				override: "en",
+				header: "hu",
+				acceptLanguage: "hu-HU,hu;q=0.9",
+			}),
+		).toBe("en")
+	})
+
 	it("prefers the request header over Accept-Language", () => {
 		expect(
 			pickAppLocaleFromRequest({

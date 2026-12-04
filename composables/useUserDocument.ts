@@ -23,6 +23,7 @@ import type { TriggerWarningPrefs } from "../domain/user-document/triggerWarning
 import type { AppLocale } from "../domain/locale/appLocale";
 import type { UserList } from "../types/list";
 import type { UserMovie } from "../types/movie";
+import { catalogLanguageParam } from "./catalogLanguage";
 import { catalogKey, defaultMediaType } from "../utils/catalogKey";
 
 type UserDocumentApi = {
@@ -219,9 +220,10 @@ export function provideUserDocument() {
 				if (list.length === 0) {
 					return;
 				}
-				const updates = await fetchCatalogSummaries(list);
+				const language = catalogLanguageParam();
+				const updates = await fetchCatalogSummaries(list, language);
 				await document.refreshCatalog(updates);
-				localStorage.setItem(catalogRefreshKey(uid), String(Date.now()));
+				localStorage.setItem(catalogRefreshKey(uid, language), String(Date.now()));
 			} catch {
 				/* ignore */
 			}
@@ -242,17 +244,20 @@ export function provideUserDocument() {
 
 const CATALOG_REFRESH_STORAGE_PREFIX = "mymdb:catalog-refresh:";
 
-function catalogRefreshKey(uid: string) {
-	return `${CATALOG_REFRESH_STORAGE_PREFIX}${uid}`;
+function catalogRefreshKey(uid: string, language: string) {
+	return `${CATALOG_REFRESH_STORAGE_PREFIX}${uid}:${language}`;
 }
 
-function catalogRefreshIsFresh(uid: string) {
-	const raw = localStorage.getItem(catalogRefreshKey(uid));
+function catalogRefreshIsFresh(uid: string, language: string) {
+	const raw = localStorage.getItem(catalogRefreshKey(uid, language));
 	const stamp = raw ? Number(raw) : Number.NaN;
 	return Number.isFinite(stamp) && Date.now() - stamp < CACHE_DURATION;
 }
 
-async function fetchCatalogSummaries(movies: UserMovie[]): Promise<CatalogUpdate[]> {
+async function fetchCatalogSummaries(
+	movies: UserMovie[],
+	language: string,
+): Promise<CatalogUpdate[]> {
 	const updates: CatalogUpdate[] = [];
 	for (let index = 0; index < movies.length; index += CATALOG_SUMMARY_CHUNK) {
 		const chunk = movies.slice(index, index + CATALOG_SUMMARY_CHUNK);
@@ -260,7 +265,7 @@ async function fetchCatalogSummaries(movies: UserMovie[]): Promise<CatalogUpdate
 			.map((movie) => catalogKey(movie.id, defaultMediaType(movie.mediaType)))
 			.join(",");
 		const summaries = await $fetch<CatalogUpdate[]>("/api/catalog/summaries", {
-			query: { entries },
+			query: { entries, language },
 		});
 		updates.push(...summaries);
 	}
@@ -276,39 +281,46 @@ function watchCatalogRefresh(
 	watch(
 		() => {
 			const uid = userId();
-			return uid && movies().length > 0 ? uid : null;
+			if (!uid || movies().length === 0) return null;
+			return `${uid}:${catalogLanguageParam()}`;
 		},
-		(uid) => {
-			if (!uid || started.has(uid) || catalogRefreshIsFresh(uid)) {
+		(key) => {
+			const uid = userId();
+			const language = catalogLanguageParam();
+			if (!key || !uid || started.has(key) || catalogRefreshIsFresh(uid, language)) {
 				return;
 			}
 			if (!navigator.onLine) {
 				return;
 			}
-			started.add(uid);
+			started.add(key);
 			void (async () => {
 				try {
 					if (!navigator.onLine) {
-						started.delete(uid);
+						started.delete(key);
+						return;
+					}
+					if (`${userId()}:${catalogLanguageParam()}` !== key) {
+						started.delete(key);
 						return;
 					}
 					const list = movies();
-					if (list.length === 0 || userId() !== uid) {
-						started.delete(uid);
+					if (list.length === 0) {
+						started.delete(key);
 						return;
 					}
-					const updates = await fetchCatalogSummaries(list);
-					if (userId() !== uid) {
-						started.delete(uid);
+					const updates = await fetchCatalogSummaries(list, language);
+					if (`${userId()}:${catalogLanguageParam()}` !== key) {
+						started.delete(key);
 						return;
 					}
 					await refreshCatalog(updates);
-					if (userId() !== uid) {
+					if (`${userId()}:${catalogLanguageParam()}` !== key) {
 						return;
 					}
-					localStorage.setItem(catalogRefreshKey(uid), String(Date.now()));
+					localStorage.setItem(catalogRefreshKey(uid, language), String(Date.now()));
 				} catch {
-					started.delete(uid);
+					started.delete(key);
 				}
 			})();
 		},

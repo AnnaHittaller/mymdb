@@ -2,10 +2,11 @@ import { CATALOG_DISCOVER_PAGE_SIZE } from "~/utils/browseQuery"
 
 export default defineEventHandler(async (event) => {
 	const query = getQuery(event)
+	const language = event.context.tmdbLanguage ?? resolveTmdbLanguage(event)
 	const q = String(query.q ?? "").trim()
 	if (q) {
 		const page = Number(query.page) || 1
-		const found = await searchCatalogTitles(q, page)
+		const found = await searchCatalogTitles(q, page, language)
 		return {
 			mode: "search" as const,
 			results: found.results,
@@ -14,7 +15,7 @@ export default defineEventHandler(async (event) => {
 		}
 	}
 
-	const results = await discoverCatalogTitles(query as Record<string, unknown>)
+	const results = await discoverCatalogTitles(query as Record<string, unknown>, language)
 	return {
 		mode: "discover" as const,
 		results,

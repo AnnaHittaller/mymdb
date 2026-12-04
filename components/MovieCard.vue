@@ -68,7 +68,10 @@ const resolvedMediaType = computed((): MediaType =>
 
 const detailPath = computed(() => catalogDetailPath(movieId.value, resolvedMediaType.value));
 
-const posterPath = computed(() => props.movie.poster || props.movie.poster_path || "");
+const localizedPoster = ref<string | null>(null);
+const posterPath = computed(
+	() => localizedPoster.value || props.movie.poster || props.movie.poster_path || "",
+);
 
 const ratingLabel = computed(() =>
 	formatMovieRating(props.movie.rating ?? props.movie.vote_average),
@@ -87,22 +90,28 @@ const genreLabel = computed(() => {
 	return localizeTmdbGenreNames(names, locale.value).join(" · ");
 });
 
+let summaryRequest = 0;
 watch(
 	() => [movieId.value, resolvedMediaType.value, locale.value] as const,
-	async ([id, mediaType]) => {
+	async ([id, mediaType, language]) => {
+		const request = ++summaryRequest;
 		localizedTitle.value = null;
 		localizedGenres.value = [];
+		localizedPoster.value = null;
 		if (!/^\d+$/.test(id)) {
 			return;
 		}
 		try {
 			const summaries = await $fetch<CatalogUpdate[]>("/api/catalog/summaries", {
-				query: { entries: catalogKey(id, mediaType) },
+				query: { entries: catalogKey(id, mediaType), language },
 			});
+			if (request !== summaryRequest) return;
 			const summary = summaries[0];
 			if (summary?.title) localizedTitle.value = summary.title;
 			localizedGenres.value = summary?.genres ?? [];
+			if (summary?.poster) localizedPoster.value = summary.poster;
 		} catch {
+			if (request !== summaryRequest) return;
 			localizedGenres.value = [];
 		}
 	},
@@ -118,8 +127,8 @@ const moviePayload = computed(() => {
 			id: props.movie.id,
 			mediaType: props.movie.mediaType,
 			title: displayTitle.value,
-			poster: props.movie.poster,
-			poster_path: props.movie.poster_path,
+			poster: posterPath.value,
+			poster_path: posterPath.value,
 			rating: props.movie.rating,
 			vote_average: props.movie.vote_average,
 			genres: genres.length ? genres : undefined,

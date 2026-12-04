@@ -1,4 +1,5 @@
 import type { ComputedRef } from "vue";
+import { catalogLanguageParam } from "./catalogLanguage";
 import { inferMediaTypeHints } from "~/domain/user-document/inferMediaTypeHints";
 import type { CatalogUpdate } from "~/domain/user-document/createUserDocument";
 import type { MediaTypeHint } from "~/domain/user-document/reconcileWatchlist";
@@ -28,7 +29,9 @@ export function useLegacyMediaTypeMigration(documentApi: {
 			void (async () => {
 				try {
 					const hints = await inferMediaTypeHints(movies.value, (entries) =>
-						$fetch<CatalogUpdate[]>("/api/catalog/summaries", { query: { entries } }),
+						$fetch<CatalogUpdate[]>("/api/catalog/summaries", {
+							query: { entries, language: catalogLanguageParam() },
+						}),
 					);
 					if (user.value?.uid !== uid) {
 						runs.delete(uid);

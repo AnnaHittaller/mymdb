@@ -1,4 +1,5 @@
-import type { MediaType } from "~/types/catalog";
+import type { MediaType } from "~/types/catalog"
+import { catalogLanguageParam } from "~/composables/catalogLanguage"
 
 export type SearchMovie = {
 	id: number
@@ -34,6 +35,7 @@ export async function fetchMovieSearchPage(
 		query: {
 			query: trimmed,
 			page,
+			language: catalogLanguageParam(),
 		},
 		signal,
 	})
