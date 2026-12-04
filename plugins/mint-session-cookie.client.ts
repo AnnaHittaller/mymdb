@@ -27,7 +27,9 @@ export function attachSessionCookieMint(auth: Auth): () => void {
 			queued = user;
 			return inFlight;
 		}
-		inFlight = postSession(user).finally(() => {
+		inFlight = postSession(user).catch((error: unknown) => {
+			console.error("[session] cookie sync failed", error);
+		}).finally(() => {
 			inFlight = null;
 			if (queued === undefined) return;
 			const next = queued;
@@ -58,7 +60,7 @@ export function attachSessionCookieMint(auth: Auth): () => void {
 			lastPostedToken = token;
 		} catch (error) {
 			// VueFire returns 301 when the ID token is older than 5 minutes and does not set the cookie.
-			if (statusCode(error) !== 301) throw error;
+			if (statusCode(error) !== 301) return;
 			const fresh = await user.getIdToken(true);
 			if (fresh === token || fresh === lastPostedToken) return;
 			await postToken(fresh);
