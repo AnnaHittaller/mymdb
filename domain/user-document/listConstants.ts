@@ -7,6 +7,9 @@ export const MY_MOVIES_SEED_NAME = "My movies";
 export const WATCH_NEXT_SEED_NAME = "Watch next";
 export const LEGACY_FAVORITES_SEED_NAME = "Favorites";
 
+/** Lists shown in the home strip (and highlighted while reordering). */
+export const HOME_FEATURED_LIST_COUNT = 6;
+
 export const MAX_LIST_TITLES = 200;
 export const MAX_CUSTOM_LISTS = 50;
 export const MIN_LIST_NAME_LENGTH = 1;

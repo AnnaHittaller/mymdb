@@ -5,7 +5,9 @@ import {
 	findListByPathSegment,
 	isCollaborativeListId,
 	listPath,
-	listsInDisplayOrder,
+	listsInDefaultOrder,
+	listsInUserDisplayOrder,
+	normalizeListOrder,
 	slugifyListTitle,
 } from "./listHelpers";
 
@@ -42,6 +44,58 @@ const system: UserList[] = [
 		createdAt: new Date(0),
 	}),
 ];
+
+describe("list order", () => {
+	const older = list({
+		id: "uuid-a",
+		name: "A",
+		createdAt: new Date("2024-01-01T00:00:00.000Z"),
+	});
+	const newer = list({
+		id: "uuid-b",
+		name: "B",
+		createdAt: new Date("2024-02-01T00:00:00.000Z"),
+	});
+	const all = [...system, older, newer];
+
+	it("keeps a system list in a saved middle position", () => {
+		expect(
+			listsInUserDisplayOrder(all, [
+				newer.id,
+				MY_MOVIES_LIST_ID,
+				older.id,
+				WATCH_NEXT_LIST_ID,
+			]).map((entry) => entry.id),
+		).toEqual([newer.id, MY_MOVIES_LIST_ID, older.id, WATCH_NEXT_LIST_ID]);
+	});
+
+	it("drops deleted ids and appends missing lists in default order", () => {
+		expect(normalizeListOrder(all, [older.id, "ghost", newer.id])).toEqual([
+			older.id,
+			newer.id,
+			WATCH_NEXT_LIST_ID,
+			MY_MOVIES_LIST_ID,
+		]);
+		expect(listsInUserDisplayOrder(all, [older.id, "ghost", newer.id]).map((entry) => entry.id)).toEqual(
+			[older.id, newer.id, WATCH_NEXT_LIST_ID, MY_MOVIES_LIST_ID],
+		);
+	});
+
+	it("uses default order when no saved order exists", () => {
+		expect(listsInUserDisplayOrder(all).map((entry) => entry.id)).toEqual([
+			WATCH_NEXT_LIST_ID,
+			MY_MOVIES_LIST_ID,
+			older.id,
+			newer.id,
+		]);
+		expect(listsInDefaultOrder(all).map((entry) => entry.id)).toEqual([
+			WATCH_NEXT_LIST_ID,
+			MY_MOVIES_LIST_ID,
+			older.id,
+			newer.id,
+		]);
+	});
+});
 
 describe("slugifyListTitle", () => {
 	it("lowercases and hyphenates the title", () => {
@@ -112,7 +166,7 @@ describe("list paths", () => {
 		expect(listPath(custom, lists)).toBe("/lists/weekend-horror-2");
 		expect(isCollaborativeListId("shared-1")).toBe(false);
 		expect(isCollaborativeListId("3b8a0c2e-4d11-4f6a-9c1e-2a7b5d8e1f00")).toBe(true);
-		expect(listsInDisplayOrder(lists).map((entry) => entry.id)).toEqual([
+		expect(listsInDefaultOrder(lists).map((entry) => entry.id)).toEqual([
 			WATCH_NEXT_LIST_ID,
 			MY_MOVIES_LIST_ID,
 			shared.id,

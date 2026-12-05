@@ -34,7 +34,7 @@ import { serializeUserDocument, toUserDocument } from "../../domain/user-documen
 import { SHARED_LISTS_COLLECTION, type CollaborativeListView, type SharedListDocument } from "../../types/collab";
 import type { MediaType } from "../../types/catalog";
 import { catalogKey } from "../../utils/catalogKey";
-import { isCollaborativeListId } from "../../domain/user-document/listHelpers";
+import { isCollaborativeListId, syncListOrder } from "../../domain/user-document/listHelpers";
 import { useAdminFirestore } from "./adminFirestore";
 import { rethrowCollabError } from "./collabHttp";
 import { createInviteToken, hashInviteToken, inviteAcceptPath } from "./inviteToken";
@@ -81,7 +81,22 @@ function changedUser(
 	movies: UserDocumentData["movies"] = user.movies,
 ): UserDocumentData[] {
 	if (lists === user.lists && movies === user.movies) return [];
-	return [{ ...user, lists, movies }];
+	const addedIds = lists
+		.filter((list) => !user.lists.some((entry) => entry.id === list.id))
+		.map((list) => list.id);
+	let listOrder = user.listOrder;
+	if (listOrder?.length && lists !== user.lists) {
+		const withoutRemoved = listOrder.filter((id) => lists.some((list) => list.id === id));
+		listOrder = syncListOrder(lists, [...withoutRemoved, ...addedIds]);
+	}
+	return [
+		{
+			...user,
+			lists,
+			movies,
+			...(listOrder?.length ? { listOrder } : {}),
+		},
+	];
 }
 
 async function guard<T>(run: () => Promise<T>): Promise<T> {

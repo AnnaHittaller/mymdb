@@ -49,6 +49,7 @@ export function metadataOnlyPatch(
 ): Record<string, unknown> | null {
 	if (!sameJson(previousSerialized.movies, nextSerialized.movies)) return null;
 	if (!sameJson(previousSerialized.lists, nextSerialized.lists)) return null;
+	if (!sameJson(previousSerialized.listOrder, nextSerialized.listOrder)) return null;
 	if (!sameJson(previousSerialized.seenKeys, nextSerialized.seenKeys)) return null;
 	const patch: Record<string, unknown> = {};
 	for (const key of METADATA_KEYS) {

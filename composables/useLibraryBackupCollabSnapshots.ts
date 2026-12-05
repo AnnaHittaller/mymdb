@@ -1,5 +1,5 @@
 import { getDoc, doc } from "firebase/firestore";
-import { useFirestore } from "vuefire";
+import type { useFirestore } from "vuefire";
 import { parseSharedList } from "~/domain/collab/parseSharedList";
 import type { SharedListItem } from "~/types/collab";
 import { SHARED_LISTS_COLLECTION } from "~/types/collab";

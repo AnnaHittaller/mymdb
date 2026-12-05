@@ -9,11 +9,11 @@ import {
 	WATCH_NEXT_LIST_ID,
 	WATCH_NEXT_SEED_NAME,
 } from "../user-document/listConstants";
-import type { UserList } from "../../types/list";
+import type { UserList, SharedUserList } from "../../types/list";
 import type { UserMovie } from "../../types/movie";
 import type { UserDocumentData } from "../user-document/types";
 import { LIBRARY_BACKUP_MAX_FILE_BYTES } from "../../types/libraryBackup";
-import type { SharedUserList } from "../../types/list";
+
 import { sharedBackupKey } from "./listKeys";
 import { applyLibraryImport } from "./applyLibraryImport";
 import { buildLibraryBackup } from "./buildLibraryBackup";

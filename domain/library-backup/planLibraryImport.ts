@@ -324,7 +324,7 @@ function applyCollaborativeList(
 	let add = 0;
 	let skippedCap = 0;
 	let collaborativeForked = false;
-	let collaborativePointerLost = collabPlan.pointer === "lost";
+	const collaborativePointerLost = collabPlan.pointer === "lost";
 
 	if (collabPlan.cloneItems && collabPlan.cloneItems.length > 0) {
 		try {
