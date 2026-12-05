@@ -128,6 +128,9 @@ export function toUserDocument(data: unknown, uid: string): UserDocumentData | n
 				return normalized ? [normalized] : [];
 			})
 		: undefined;
+	const listOrder = Array.isArray(record.listOrder)
+		? record.listOrder.filter((entry): entry is string => typeof entry === "string" && entry.length > 0)
+		: undefined;
 	const base: UserDocumentData = {
 		schemaVersion: typeof record.schemaVersion === "number" ? record.schemaVersion : undefined,
 		uid,
@@ -142,6 +145,7 @@ export function toUserDocument(data: unknown, uid: string): UserDocumentData | n
 			? normalizeTriggerWarningPrefs(record.triggerWarningPrefs)
 			: { ...DEFAULT_TRIGGER_WARNING_PREFS },
 		lists: lists ?? [],
+		...(listOrder?.length ? { listOrder } : {}),
 		movies,
 		seenKeys: normalizeSeenKeys(record.seenKeys),
 	};
@@ -167,6 +171,7 @@ export function serializeUserDocument(document: UserDocumentData) {
 		catalogPrefs: migrated.catalogPrefs,
 		triggerWarningPrefs: migrated.triggerWarningPrefs ?? { ...DEFAULT_TRIGGER_WARNING_PREFS },
 		lists: migrated.lists.map(toStoredList),
+		...(migrated.listOrder?.length ? { listOrder: migrated.listOrder } : {}),
 		movies: reconcileWatchlistMovies(migrated.movies).map((movie) => {
 			const { mediaType, next, timestamp, ...rest } = movie;
 			return {

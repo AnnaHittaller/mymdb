@@ -19,7 +19,10 @@ import {
 	hasCustomListRoom,
 	hasListMembership,
 	joinedAtMillis,
-	listsInDisplayOrder,
+	listsInUserDisplayOrder,
+	normalizeListOrder,
+	pickerLists,
+	syncListOrder,
 	matchesEntry,
 	membershipJoinedAt,
 } from "./listHelpers";
@@ -265,7 +268,8 @@ export function createUserDocument(store: UserDocumentStore) {
 	return {
 		movies: () => cloneMovies(snapshot?.movies ?? []),
 		watchNext: () => moviesInListOf(snapshot?.movies ?? [], WATCH_NEXT_LIST_ID),
-		lists: () => listsInDisplayOrder(snapshot?.lists ?? []),
+		lists: () => listsInUserDisplayOrder(snapshot?.lists ?? [], snapshot?.listOrder),
+		listsForPicker: () => pickerLists(snapshot?.lists ?? []),
 		moviesInList: (listId: string) => moviesInListOf(snapshot?.movies ?? [], listId),
 		theme: () => snapshot?.theme ?? "",
 		locale: () => normalizeAppLocale(snapshot?.locale ?? DEFAULT_APP_LOCALE),
@@ -381,7 +385,16 @@ export function createUserDocument(store: UserDocumentStore) {
 					renamable: true,
 					createdAt: new Date(),
 				};
-				return { ...currentDoc, lists: [...currentDoc.lists, list] };
+				const nextLists = [...currentDoc.lists, list];
+				const nextOrder = syncListOrder(
+					nextLists,
+					currentDoc.listOrder?.length ? [...currentDoc.listOrder, list.id] : undefined,
+				);
+				return {
+					...currentDoc,
+					lists: nextLists,
+					...(nextOrder ? { listOrder: nextOrder } : {}),
+				};
 			}),
 		renameList: (listId: string, name: string) =>
 			store.transact((document) => {
@@ -415,11 +428,23 @@ export function createUserDocument(store: UserDocumentStore) {
 						nextMovies.push(stripped);
 					}
 				}
+				const nextLists = currentDoc.lists.filter((entry) => entry.id !== listId);
+				const nextOrder = syncListOrder(
+					nextLists,
+					currentDoc.listOrder?.filter((id) => id !== listId),
+				);
 				return {
 					...currentDoc,
-					lists: currentDoc.lists.filter((entry) => entry.id !== listId),
+					lists: nextLists,
 					movies: nextMovies,
+					...(nextOrder ? { listOrder: nextOrder } : {}),
 				};
+			}),
+		setListOrder: (listOrder: string[]) =>
+			store.transact((document) => {
+				const currentDoc = requireDocument(document);
+				const nextOrder = normalizeListOrder(currentDoc.lists, listOrder);
+				return { ...currentDoc, listOrder: nextOrder };
 			}),
 		cloneCustomList: async (sourceListId: string, name: string) => {
 			let outcome: { listId: string; skippedCap: number } | undefined;
@@ -447,7 +472,16 @@ export function createUserDocument(store: UserDocumentStore) {
 					now,
 				});
 				outcome = { listId: cloned.listId, skippedCap: cloned.skippedCap };
-				return { ...currentDoc, lists: cloned.lists, movies: cloned.movies };
+				const nextOrder = syncListOrder(
+					cloned.lists,
+					currentDoc.listOrder?.length ? [...currentDoc.listOrder, listId] : undefined,
+				);
+				return {
+					...currentDoc,
+					lists: cloned.lists,
+					movies: cloned.movies,
+					...(nextOrder ? { listOrder: nextOrder } : {}),
+				};
 			});
 			if (!outcome) {
 				throw new Error("Could not duplicate list");

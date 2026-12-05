@@ -30,6 +30,7 @@ type UserDocumentApi = {
 	movies: ComputedRef<UserMovie[]>;
 	watchNext: ComputedRef<UserMovie[]>;
 	lists: ComputedRef<UserList[]>;
+	listsForPicker: ComputedRef<UserList[]>;
 	theme: ComputedRef<string>;
 	locale: ComputedRef<AppLocale>;
 	catalogPrefs: ComputedRef<CatalogPrefs>;
@@ -55,6 +56,7 @@ type UserDocumentApi = {
 	) => Promise<{ listId: string; skippedCap: number } | undefined>;
 	renameList: (listId: string, name: string) => Promise<void>;
 	deleteList: (listId: string) => Promise<void>;
+	setListOrder: (listOrder: string[]) => Promise<void>;
 	setTheme: (theme: string) => Promise<void>;
 	setLocale: (locale: AppLocale) => Promise<void>;
 	refreshLibraryCatalog: () => Promise<void>;
@@ -149,6 +151,10 @@ export function provideUserDocument() {
 			version.value;
 			return document.lists();
 		}),
+		listsForPicker: computed(() => {
+			version.value;
+			return document.listsForPicker();
+		}),
 		theme: computed(() => {
 			version.value;
 			return document.theme();
@@ -213,6 +219,7 @@ export function provideUserDocument() {
 			guardedWrite(() => document.cloneCustomList(sourceListId, name)),
 		renameList: (listId, name) => guardedWrite(() => document.renameList(listId, name)),
 		deleteList: (listId) => guardedWrite(() => document.deleteList(listId)),
+		setListOrder: (listOrder) => guardedWrite(() => document.setListOrder(listOrder)),
 		setTheme: (theme) => guardedWrite(() => document.setTheme(theme)),
 		setLocale: (locale) => guardedWrite(() => document.setLocale(locale)),
 		refreshLibraryCatalog: async () => {

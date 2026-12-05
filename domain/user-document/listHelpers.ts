@@ -82,7 +82,7 @@ export function collaborativeListPath(sharedListId: string): string {
 	return `/lists/c/${sharedListId}`;
 }
 
-export function listsInDisplayOrder(lists: UserList[]): UserList[] {
+export function listsInDefaultOrder(lists: UserList[]): UserList[] {
 	const watchNext = lists.find((l) => l.id === WATCH_NEXT_LIST_ID);
 	const myMovies = lists.find((l) => l.id === MY_MOVIES_LIST_ID);
 	const personal = lists
@@ -98,8 +98,56 @@ export function listsInDisplayOrder(lists: UserList[]): UserList[] {
 	return [...result, ...personal];
 }
 
+/** @alias listsInDefaultOrder */
+export const listsInDisplayOrder = listsInDefaultOrder;
+
+export function defaultListOrderIds(lists: readonly UserList[]): string[] {
+	return listsInDefaultOrder([...lists]).map((list) => list.id);
+}
+
+export function normalizeListOrder(lists: readonly UserList[], listOrder: readonly string[]): string[] {
+	const ids = new Set(lists.map((list) => list.id));
+	const ordered: string[] = [];
+	const seen = new Set<string>();
+	for (const id of listOrder) {
+		if (!ids.has(id) || seen.has(id)) continue;
+		ordered.push(id);
+		seen.add(id);
+	}
+	const missing = lists.filter((list) => !seen.has(list.id));
+	if (missing.length) {
+		for (const list of listsInDefaultOrder(missing)) {
+			ordered.push(list.id);
+		}
+	}
+	return ordered;
+}
+
+export function listsByOrderedIds(lists: readonly UserList[], orderedIds: readonly string[]): UserList[] {
+	const byId = new Map(lists.map((list) => [list.id, list]));
+	return orderedIds.flatMap((id) => {
+		const list = byId.get(id);
+		return list ? [list] : [];
+	});
+}
+
+export function listsInUserDisplayOrder(lists: UserList[], listOrder?: string[] | null): UserList[] {
+	if (!listOrder?.length) {
+		return listsInDefaultOrder(lists);
+	}
+	return listsByOrderedIds(lists, normalizeListOrder(lists, listOrder));
+}
+
+export function syncListOrder(
+	lists: readonly UserList[],
+	listOrder: string[] | undefined,
+): string[] | undefined {
+	if (!listOrder?.length) return undefined;
+	return normalizeListOrder(lists, listOrder);
+}
+
 export function pickerLists(lists: UserList[]): UserList[] {
-	return listsInDisplayOrder(lists);
+	return listsInDefaultOrder(lists);
 }
 
 export function slugifyListTitle(name: string): string {

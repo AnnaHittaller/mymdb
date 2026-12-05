@@ -5,14 +5,22 @@ import { sharedItemsAsUserMovies } from "~/domain/collab/pointers";
 import type { UserList } from "~/types/list";
 import type { UserMovie } from "~/types/movie";
 import { catalogKey, defaultMediaType } from "~/utils/catalogKey";
+import { NuxtLink } from "#components";
 
-const props = defineProps<{
-	title: string;
-	to: string;
-	movies: UserMovie[];
-	listId?: string;
-	list?: UserList;
-}>();
+const props = withDefaults(
+	defineProps<{
+		title: string;
+		to: string;
+		movies: UserMovie[];
+		listId?: string;
+		list?: UserList;
+		/** When false, renders a static card (reorder edit mode). */
+		interactive?: boolean;
+		/** Primary border — lists shown on the home page (first six). */
+		featuredOnHome?: boolean;
+	}>(),
+	{ interactive: true, featuredOnHome: false },
+);
 
 const { t, locale } = useI18n();
 const sharedListId = computed(() => (props.list?.kind === "shared" ? props.list.sharedListId : ""));
@@ -108,9 +116,14 @@ const arrowButtonUi = {
 <template>
 	<!-- Width is this card, not the viewport. Under 420px the posters stack above the title. -->
 	<div class="@container h-full w-full min-w-0">
-		<NuxtLink
-			:to="to"
-			class="group flex h-full w-full flex-wrap gap-3 rounded-xl border border-border-default bg-surface-overlay/70 p-2 backdrop-blur-md transition-colors hover:border-primary @min-[420px]:flex-nowrap @min-[420px]:items-center @min-[420px]:gap-4">
+		<component
+			:is="interactive ? NuxtLink : 'div'"
+			:to="interactive ? to : undefined"
+			class="group relative flex h-full w-full flex-wrap gap-3 rounded-xl border bg-surface-overlay/70 p-2 backdrop-blur-md transition-colors @min-[420px]:flex-nowrap @min-[420px]:items-center @min-[420px]:gap-4"
+			:class="[
+				featuredOnHome ? 'border-primary' : 'border-border-default',
+				interactive ? 'hover:border-primary' : '',
+			]">
 			<div class="w-full min-w-0 @min-[420px]:w-auto @min-[420px]:shrink-0">
 				<div
 					v-if="isEmpty"
@@ -140,20 +153,23 @@ const arrowButtonUi = {
 				</div>
 			</div>
 
-			<!-- Side-by-side: title + subline stacked, arrow vertically centered -->
+			<!-- Posters are full-width under 420px, so this row wraps beneath them. -->
 			<div
-				class="hidden min-h-0 min-w-0 flex-1 items-center gap-2 @min-[420px]:flex">
-				<div class="min-w-0 flex flex-1 flex-col justify-center gap-0.5">
-					<div class="flex min-w-0 items-center gap-2">
-						<p class="min-w-0 truncate text-lg font-semibold leading-snug text-fg-default">
+				class="flex min-h-0 w-full min-w-0 flex-1 gap-2"
+				:class="interactive ? 'items-center' : 'items-start'">
+				<div class="flex min-w-0 flex-1 flex-col justify-center gap-0.5">
+					<div class="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
+						<p class="min-w-0 max-w-full truncate text-lg font-semibold leading-snug text-fg-default">
 							{{ displayTitle }}
-							<span v-if="collaborative" class="ml-2 font-normal text-primary">
-								[{{ $t("lists.collaborativeBadge") }}]
-							</span>
 						</p>
+						<span
+							v-if="collaborative"
+							class="shrink-0 text-base font-normal leading-snug text-primary">
+							[{{ $t("lists.collaborativeBadge") }}]
+						</span>
 					</div>
-					<div class="flex min-w-0 items-center gap-2">
-						<p class="text-base text-fg-muted">{{ countLabel }}</p>
+					<div class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+						<p class="shrink-0 whitespace-nowrap text-base text-fg-muted">{{ countLabel }}</p>
 						<SharedListChrome
 							v-if="collaborative"
 							:view="sharedView"
@@ -162,6 +178,7 @@ const arrowButtonUi = {
 					</div>
 				</div>
 				<UButton
+					v-if="interactive"
 					variant="iconbutton"
 					color="custom"
 					size="icon"
@@ -171,39 +188,8 @@ const arrowButtonUi = {
 					aria-hidden="true"
 					class="pointer-events-none shrink-0 group-hover:border-primary group-hover:text-primary"
 					:ui="arrowButtonUi" />
+				<slot v-else name="reorder-handle" />
 			</div>
-
-			<!-- Wrapped: text stack + arrow top-aligned with title -->
-			<div class="flex w-full items-start gap-2 @min-[420px]:hidden">
-				<div class="min-w-0 flex flex-1 flex-col gap-0.5">
-					<div class="flex min-w-0 items-center gap-2">
-						<p class="min-w-0 truncate text-lg font-semibold leading-snug text-fg-default">
-							{{ displayTitle }}
-							<span v-if="collaborative" class="ml-2 font-normal text-primary">
-								[{{ $t("lists.collaborativeBadge") }}]
-							</span>
-						</p>
-					</div>
-					<div class="flex min-w-0 items-center gap-2">
-						<p class="text-base text-fg-muted">{{ countLabel }}</p>
-						<SharedListChrome
-							v-if="collaborative"
-							:view="sharedView"
-							size="sm"
-							:show-badge="false" />
-					</div>
-				</div>
-				<UButton
-					variant="iconbutton"
-					color="custom"
-					size="icon"
-					square
-					icon="i-heroicons-arrow-right-20-solid"
-					tabindex="-1"
-					aria-hidden="true"
-					class="pointer-events-none shrink-0 group-hover:border-primary group-hover:text-primary"
-					:ui="arrowButtonUi" />
-			</div>
-		</NuxtLink>
+		</component>
 	</div>
 </template>

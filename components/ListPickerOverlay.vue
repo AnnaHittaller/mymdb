@@ -14,7 +14,7 @@ const props = defineProps<{
 
 const open = defineModel<boolean>("open", { default: false });
 
-const { lists, isInList, toggleListMembership, listById } = useUserDocument();
+const { listsForPicker: lists, isInList, toggleListMembership, listById } = useUserDocument();
 const { notifyListError } = useListCapToast();
 const collabApi = useCollabApi();
 

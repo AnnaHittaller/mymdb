@@ -14,8 +14,16 @@ import {
 import { DEFAULT_CATALOG_PREFS, normalizeCatalogPrefs } from "./catalogPrefs";
 import { DEFAULT_TRIGGER_WARNING_PREFS, normalizeTriggerWarningPrefs } from "./triggerWarningPrefs";
 import { DEFAULT_APP_LOCALE, normalizeAppLocale } from "../locale/appLocale";
+import { normalizeListOrder } from "./listHelpers";
 import { normalizeSeenKeys } from "./seenKeys";
 import type { UserDocumentData } from "./types";
+
+function normalizeStoredListOrder(lists: UserList[], value: unknown): string[] | undefined {
+	if (!Array.isArray(value) || value.length === 0) return undefined;
+	const ids = value.filter((entry): entry is string => typeof entry === "string" && entry.length > 0);
+	if (!ids.length) return undefined;
+	return normalizeListOrder(lists, ids);
+}
 
 function toDate(value: unknown): Date {
 	if (value instanceof Date) return value;
@@ -258,6 +266,7 @@ export function migrateUserDocumentV2(doc: UserDocumentData): UserDocumentData {
 	const locale = normalizeAppLocale(doc.locale ?? DEFAULT_APP_LOCALE);
 
 	const seenKeys = normalizeSeenKeys(doc.seenKeys);
+	const listOrder = normalizeStoredListOrder(lists, doc.listOrder);
 
 	if (isV2Document({ ...doc, lists, movies })) {
 		return {
@@ -267,6 +276,7 @@ export function migrateUserDocumentV2(doc: UserDocumentData): UserDocumentData {
 			catalogPrefs,
 			triggerWarningPrefs,
 			lists,
+			...(listOrder ? { listOrder } : {}),
 			movies,
 			seenKeys,
 		};
@@ -279,6 +289,7 @@ export function migrateUserDocumentV2(doc: UserDocumentData): UserDocumentData {
 		catalogPrefs,
 		triggerWarningPrefs,
 		lists,
+		...(listOrder ? { listOrder } : {}),
 		movies,
 		seenKeys,
 	};

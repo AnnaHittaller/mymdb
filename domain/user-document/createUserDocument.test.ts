@@ -224,6 +224,45 @@ describe("user document", () => {
 		expect(document.isInList(custom!.id, "a")).toBe(false);
 	});
 
+	it("stores a custom list display order for home and lists", async () => {
+		const document = createUserDocument(createMemoryUserDocumentStore(user()));
+		await document.createList("Horror");
+		await document.createList("Comedy");
+		const [horror, comedy] = document.lists().filter((list) => list.kind === "custom");
+		await document.setListOrder([
+			comedy!.id,
+			horror!.id,
+			MY_MOVIES_LIST_ID,
+			WATCH_NEXT_LIST_ID,
+		]);
+		expect(document.lists().map((list) => list.id)).toEqual([
+			comedy!.id,
+			horror!.id,
+			MY_MOVIES_LIST_ID,
+			WATCH_NEXT_LIST_ID,
+		]);
+		const defaultOrder = document.listsForPicker().map((list) => list.id);
+		expect(defaultOrder.indexOf(horror!.id)).toBeLessThan(defaultOrder.indexOf(comedy!.id));
+
+		await document.createList("Sci-Fi");
+		const sciFi = document.lists().find((list) => list.name === "Sci-Fi");
+		expect(document.lists().map((list) => list.id)).toEqual([
+			comedy!.id,
+			horror!.id,
+			MY_MOVIES_LIST_ID,
+			WATCH_NEXT_LIST_ID,
+			sciFi!.id,
+		]);
+
+		await document.deleteList(horror!.id);
+		expect(document.lists().map((list) => list.id)).toEqual([
+			comedy!.id,
+			MY_MOVIES_LIST_ID,
+			WATCH_NEXT_LIST_ID,
+			sciFi!.id,
+		]);
+	});
+
 	it("counts collaborative pointers toward the list cap and will not delete them locally", async () => {
 		const shared = {
 			id: "local-shared",

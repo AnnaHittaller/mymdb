@@ -13,6 +13,8 @@ export type UserDocumentData = {
 	catalogPrefs: CatalogPrefs;
 	triggerWarningPrefs?: TriggerWarningPrefs;
 	lists: UserList[];
+	/** User-defined list order (list ids). When absent, default order applies until first save. */
+	listOrder?: string[];
 	movies: UserMovie[];
 	/** Catalog keys (`movie:550`, `tv:1396`) marked seen. Not a list membership. */
 	seenKeys?: string[];

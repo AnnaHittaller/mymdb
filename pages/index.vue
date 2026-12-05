@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useCurrentUser } from 'vuefire';
 import { useUpcomingCatalog } from '~/composables/useUpcomingCatalog';
+import { HOME_FEATURED_LIST_COUNT } from '~/domain/user-document/listConstants';
 
 definePageMeta({
     layout: "default",
@@ -25,8 +26,8 @@ const { data: upcomingItems, pending: upcomingPending } = useUpcomingCatalog(upc
         <Hero />
         <template v-if="ready && user">
             <UserListsSection
-                :limit="6"
-                :show-see-all="lists.length > 6" />
+                :limit="HOME_FEATURED_LIST_COUNT"
+                :show-see-all="lists.length > HOME_FEATURED_LIST_COUNT" />
         </template>
         <div v-else-if="ready" class="flex flex-col items-start gap-4 px-8 pb-8">
             <p class="text-lg">{{ $t('home.signInPrompt') }}</p>
@@ -46,7 +47,7 @@ const { data: upcomingItems, pending: upcomingPending } = useUpcomingCatalog(upc
                     media-type="movie"
                     :items="trendingMovies ?? []" />
                 <TrendingCollectionCard
-                    class="order-first md:col-span-2 md:col-start-1 md:row-start-1 trending:order-none trending:col-span-1 trending:col-start-auto trending:row-start-auto"
+                    class="order-first md:col-span-2 md:col-start-1 md:row-start-1 trending:order-0 trending:col-span-1 trending:col-start-auto trending:row-start-auto"
                     :title="$t('home.comingSoon')"
                     :subtitle="t('home.comingSoonSubline')"
                     to="/coming-soon"
