@@ -6,6 +6,10 @@ defineProps<{
 	member: DetailCastMember;
 }>();
 
+const emit = defineEmits<{
+	select: [];
+}>();
+
 const { t } = useI18n();
 
 const nameTextClass =
@@ -15,13 +19,17 @@ const characterTextClass =
 </script>
 
 <template>
-	<figure class="flex w-24 shrink-0 flex-col items-center text-center">
+	<button
+		type="button"
+		class="flex w-28 max-w-full shrink-0 cursor-pointer flex-col items-center rounded-lg p-2.5 text-center transition-colors hover:bg-surface-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+		:aria-label="t('detail.viewFilmography', { name: member.name })"
+		@click="emit('select')">
 		<div
-			class="flex size-20 items-center justify-center overflow-hidden rounded-full bg-surface-elevated">
+			class="flex size-[5.25rem] items-center justify-center overflow-hidden rounded-full bg-surface-elevated">
 			<img
 				v-if="member.profilePath"
 				:src="`${PROFILE_IMAGE_URL}${member.profilePath}`"
-				:alt="member.name"
+				alt=""
 				width="185"
 				height="278"
 				loading="lazy"
@@ -33,13 +41,16 @@ const characterTextClass =
 				class="size-8 text-fg-muted"
 				aria-hidden="true" />
 		</div>
-		<figcaption class="mt-2 w-full">
-			<p :class="nameTextClass">
+		<span class="mt-2 flex w-full flex-col items-center">
+			<span :class="nameTextClass" class="block">
 				{{ member.name }}
-			</p>
-			<p v-if="member.character" :class="characterTextClass">
+			</span>
+			<span
+				v-if="member.character"
+				:class="characterTextClass"
+				class="block">
 				{{ t("detail.castAs", { character: member.character }) }}
-			</p>
-		</figcaption>
-	</figure>
+			</span>
+		</span>
+	</button>
 </template>
