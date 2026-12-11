@@ -98,7 +98,7 @@ const deleteCurrentUser = async () => {
 							class="shrink-0 border border-border-default"
 							:ui="{
 								root: 'size-14 sm:size-16',
-								fallback: 'text-lg font-semibold leading-none sm:text-xl',
+								fallback: 'text-lg font-semibold sm:text-xl',
 							}" />
 						<div class="flex min-w-0 w-full max-w-full flex-col gap-3 sm:flex-1 sm:items-stretch">
 							<div class="min-w-0 space-y-1">

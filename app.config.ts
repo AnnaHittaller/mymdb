@@ -80,7 +80,7 @@ export default defineAppConfig({
 		},
 		avatar: {
 			slots: {
-				root: "bg-surface-inset",
+				root: "bg-surface-inset leading-none",
 				fallback: "text-primary",
 			},
 		},

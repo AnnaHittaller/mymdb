@@ -15,7 +15,7 @@ const { matches, showMatches } = useTitleWatchAvailability(
 )
 
 const badgeClass =
-	"inline-flex size-7.5 shrink-0 items-center justify-center overflow-hidden rounded-md border border-border-default bg-surface-inset md:size-9"
+	"inline-flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-md border border-border-default bg-surface-inset md:size-10"
 </script>
 
 <template>
@@ -29,12 +29,12 @@ const badgeClass =
 					v-if="provider.logo_path"
 					:src="`${PROVIDER_LOGO_IMAGE_URL}${provider.logo_path}`"
 					alt=""
-					width="36"
-					height="36"
+					width="40"
+					height="40"
 					loading="lazy"
 					decoding="async"
 					class="size-full object-cover">
-				<span v-else class="max-w-full truncate px-1 text-xs font-medium leading-none">
+				<span v-else class="max-w-full truncate px-1 text-sm font-medium leading-none">
 					{{ provider.provider_name }}
 				</span>
 			</span>

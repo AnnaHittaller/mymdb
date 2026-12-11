@@ -20,9 +20,9 @@ export function useTrendingCatalog(type: MediaType, options?: { lazy?: boolean; 
 export async function fetchTrendingCatalogPage(
 	type: MediaType,
 	page: number,
+	language: string,
 ): Promise<TrendingItem[]> {
-	const { locale } = useI18n();
 	return await $fetch<TrendingItem[]>("/api/catalog/trending", {
-		query: { type, page, language: locale.value },
+		query: { type, page, language },
 	});
 }

@@ -26,7 +26,7 @@ import type { UserMovie } from "../types/movie";
 import { catalogLanguageParam } from "./catalogLanguage";
 import { catalogKey, defaultMediaType } from "../utils/catalogKey";
 
-type UserDocumentApi = {
+export type UserDocumentApi = {
 	movies: ComputedRef<UserMovie[]>;
 	watchNext: ComputedRef<UserMovie[]>;
 	lists: ComputedRef<UserList[]>;
@@ -73,16 +73,25 @@ type UserDocumentApi = {
 	watchNextListId: typeof WATCH_NEXT_LIST_ID;
 };
 
-const userDocumentKey: InjectionKey<UserDocumentApi> = Symbol("user-document");
+/** Symbol.for so duplicate composable chunks still share the same injection key. */
+const userDocumentKey: InjectionKey<UserDocumentApi> = Symbol.for("mymdb:user-document");
+const userDocumentRegistryKey = Symbol.for("mymdb:user-document-by-app");
+
+function userDocumentByApp(): WeakMap<object, UserDocumentApi> {
+	const store = globalThis as Record<symbol, WeakMap<object, UserDocumentApi>>;
+	store[userDocumentRegistryKey] ??= new WeakMap();
+	return store[userDocumentRegistryKey];
+}
 
 export function provideUserDocument() {
 	const user = useCurrentUser();
 	const db = useFirestore();
+	const firebaseAuth = useFirebaseAuth();
 	// Wait until Firebase Auth has a token. A session-hydrated user is visible
 	// before that, and the first Firestore listen is then denied and stays empty.
 	const authReady = ref(false);
 	onMounted(() => {
-		const pending = useFirebaseAuth()?.authStateReady() ?? Promise.resolve();
+		const pending = firebaseAuth?.authStateReady() ?? Promise.resolve();
 		void pending.finally(() => {
 			authReady.value = true;
 		});
@@ -257,6 +266,10 @@ export function provideUserDocument() {
 	};
 
 	provide(userDocumentKey, api);
+	const nuxtApp = tryUseNuxtApp();
+	if (nuxtApp) {
+		userDocumentByApp().set(nuxtApp, api);
+	}
 	return api;
 }
 
@@ -347,7 +360,9 @@ function watchCatalogRefresh(
 }
 
 export function useUserDocument() {
-	const api = inject(userDocumentKey);
+	const nuxtApp = tryUseNuxtApp();
+	const api =
+		inject(userDocumentKey, null) ?? (nuxtApp ? userDocumentByApp().get(nuxtApp) : undefined) ?? null;
 	if (!api) {
 		throw new Error("User document is not available");
 	}

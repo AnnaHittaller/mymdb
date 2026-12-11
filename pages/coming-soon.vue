@@ -8,6 +8,7 @@ definePageMeta({
 })
 
 const user = useCurrentUser()
+const { locale } = useI18n()
 const { catalogPrefs } = useUserDocument()
 const upcomingPrefs = computed(() => (user.value ? catalogPrefs.value : null))
 
@@ -21,7 +22,7 @@ async function loadPage(requestedPage: number) {
 	pending.value = true
 	error.value = false
 	try {
-		const results = await fetchUpcomingCatalogPage(requestedPage, upcomingPrefs.value)
+		const results = await fetchUpcomingCatalogPage(requestedPage, upcomingPrefs.value, locale.value)
 		hasMore.value = results.length >= 20
 		const visible = results.filter((item) => item.poster)
 		if (requestedPage === 1) {

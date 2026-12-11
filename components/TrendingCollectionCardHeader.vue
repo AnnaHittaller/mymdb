@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { collectionCardArrowButtonUi } from "~/constants/collectionCardUi";
+
 const props = defineProps<{
 	title: string;
 	headerIcon: string;
@@ -22,11 +24,7 @@ const iconClass = computed(() =>
 		: "mt-1 size-8 shrink-0 text-primary",
 );
 
-const chevronClass = computed(() =>
-	props.layout === "banner"
-		? "pointer-events-none mt-1 shrink-0 group-hover:border-primary group-hover:text-primary"
-		: "pointer-events-none shrink-0 group-hover:border-primary group-hover:text-primary",
-);
+const chevronClass = computed(() => (props.layout === "banner" ? "mt-1" : undefined));
 </script>
 
 <template>
@@ -85,11 +83,11 @@ const chevronClass = computed(() =>
 			variant="iconbutton"
 			color="custom"
 			size="icon"
-			:square="layout === 'compact'"
+			square
 			icon="i-heroicons-arrow-right-20-solid"
 			tabindex="-1"
 			aria-hidden="true"
 			:class="chevronClass"
-			:ui="{ leadingIcon: 'size-6' }" />
+			:ui="collectionCardArrowButtonUi" />
 	</div>
 </template>
