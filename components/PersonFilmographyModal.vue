@@ -10,6 +10,7 @@ import type {
 	PersonFilmographyResponse,
 } from "~/types/personFilmography";
 import { encodeWithCastParam } from "~/utils/browseQuery";
+import { catalogMediaIcon } from "~/utils/catalogMediaDisplay";
 
 const open = defineModel<boolean>("open", { default: false });
 
@@ -212,7 +213,7 @@ watch(
 							class="flex min-w-0 gap-3 rounded-lg px-2 py-2 transition-colors hover:bg-surface-inset"
 							@click="closeModal">
 							<div
-								class="aspect-2/3 w-16 shrink-0 overflow-hidden rounded bg-surface-elevated">
+								class="flex aspect-2/3 w-16 shrink-0 items-center justify-center overflow-hidden rounded bg-surface-poster">
 								<img
 									v-if="credit.posterPath"
 									:src="`${POSTER_SUGGESTION_IMAGE_URL}${credit.posterPath}`"
@@ -224,8 +225,8 @@ watch(
 									class="size-full object-cover">
 								<UIcon
 									v-else
-									name="i-heroicons-film"
-									class="mx-auto mt-6 size-6 text-fg-muted"
+									:name="catalogMediaIcon(credit.mediaType)"
+									class="size-6 text-fg-muted opacity-60"
 									aria-hidden="true" />
 							</div>
 							<div class="min-w-0 flex-1 py-0.5">

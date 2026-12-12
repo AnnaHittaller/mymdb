@@ -83,7 +83,8 @@ describe("collabPushIntent", () => {
 		expect(intent?.eventType).toBe("item_added");
 		expect(collabPushTitle(intent!.listName)).toBe("«Horror»");
 		expect(collabPushPath(intent!, "owner")).toBe("/lists/c/list-1");
-		expect(collabPushBody(intent!, "owner", t)).toContain("activityItemAdded");
+		expect(collabPushBody(intent!, "owner", t)).toContain("Fight Club");
+		expect(collabPushBody(intent!, "owner", t, { "movie:550": "Harcosok klubja" })).toContain("Harcosok klubja");
 	});
 
 	it("notifies the kicked user with a different path and body", () => {

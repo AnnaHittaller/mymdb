@@ -1,3 +1,4 @@
+import type { MediaType } from "./catalog";
 import type { PublishedListItem } from "./share";
 
 export const SHARED_LISTS_COLLECTION = "sharedLists";
@@ -36,6 +37,8 @@ export type SharedListActivityEvent =
 			type: "item_added" | "item_removed";
 			itemId: string;
 			itemTitle: string;
+			/** Preferred for localization; omitted on older stored events. */
+			itemMediaType?: MediaType;
 	  })
 	| (SharedListActivityBase & {
 			type: "title_renamed";

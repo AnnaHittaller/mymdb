@@ -1,6 +1,7 @@
 import type { ActivityTranslate } from "./activityMessage";
 import { collabActivityMessage } from "./activityMessage";
-import type { SharedListActivityEvent, SharedListDocument } from "../../types/collab";
+import { activityItemTitle } from "./activityItemTitles";
+import type { SharedListActivityEvent, SharedListDocument, SharedListItem } from "../../types/collab";
 
 export const COLLAB_PUSH_LISTS_PATH = "/lists";
 
@@ -18,8 +19,25 @@ export type CollabPushIntent = {
 	/** Delete: every recipient opens the lists home. */
 	openHome: boolean;
 	activityEvent?: SharedListActivityEvent;
+	/** Items still needed to resolve movie vs TV when an older event has no media type. */
+	listItems?: Pick<SharedListItem, "id" | "mediaType">[];
 	transferLeave?: { from: string; to: string; name: string };
 };
+
+function titleLookupItems(
+	before: readonly SharedListItem[],
+	after: readonly SharedListItem[],
+): Pick<SharedListItem, "id" | "mediaType">[] {
+	const seen = new Set<string>();
+	const items: Pick<SharedListItem, "id" | "mediaType">[] = [];
+	for (const item of [...after, ...before]) {
+		const key = `${item.mediaType}:${item.id}`;
+		if (seen.has(key)) continue;
+		seen.add(key);
+		items.push({ id: item.id, mediaType: item.mediaType });
+	}
+	return items;
+}
 
 /** Events appended by one or more `appendSharedActivity` calls, including when the store cap drops the head. */
 export function activityEventsAppended(
@@ -48,15 +66,26 @@ export function collabPushPath(intent: CollabPushIntent, uid: string): string {
 	return `/lists/c/${intent.sharedListId}`;
 }
 
-export function collabPushBody(intent: CollabPushIntent, uid: string, t: ActivityTranslate): string {
+export function collabPushBody(
+	intent: CollabPushIntent,
+	uid: string,
+	t: ActivityTranslate,
+	localizedTitles?: Readonly<Record<string, string>>,
+): string {
 	if (intent.removedUids.includes(uid) && intent.activityEvent?.type === "member_removed") {
 		return t("lists.collab.activityMemberRemovedYou", { actor: intent.activityEvent.actorDisplayName });
 	}
 	if (intent.transferLeave) {
 		return t("lists.collab.activityTransferAndLeave", intent.transferLeave);
 	}
-	if (intent.activityEvent) return collabActivityMessage(intent.activityEvent, t);
-	return "";
+	if (!intent.activityEvent) return "";
+	const event = intent.activityEvent;
+	if (event.type !== "item_added" && event.type !== "item_removed") {
+		return collabActivityMessage(event, t);
+	}
+	return collabActivityMessage(event, t, {
+		itemTitle: activityItemTitle(event, intent.listItems ?? [], localizedTitles ?? {}),
+	});
 }
 
 export function collabPushIntent(input: {
@@ -135,5 +164,8 @@ export function collabPushIntent(input: {
 		removedUids,
 		openHome: false,
 		activityEvent: event,
+		...(event.type === "item_added" || event.type === "item_removed"
+			? { listItems: titleLookupItems(input.before.items, input.write.items) }
+			: {}),
 	};
 }
