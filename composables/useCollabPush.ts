@@ -227,10 +227,15 @@ export function useCollabPush() {
 		});
 	}
 
+	function pushCopy(payload: MessagePayload): { title: string; body?: string } {
+		const title = payload.notification?.title || payload.data?.title || t("profile.notifications");
+		const body = payload.notification?.body || payload.data?.body;
+		return { title, body: typeof body === "string" ? body : undefined };
+	}
+
 	function showForegroundToast(payload: MessagePayload) {
 		const listId = payload.data?.sharedListId || "collab";
-		const title = payload.notification?.title || t("profile.notifications");
-		const description = payload.notification?.body;
+		const { title, body: description } = pushCopy(payload);
 		const pending = toastTimers.get(listId);
 		if (pending) clearTimeout(pending);
 		toastTimers.set(listId, setTimeout(() => {
@@ -246,8 +251,7 @@ export function useCollabPush() {
 	async function showForegroundSystemNotification(payload: MessagePayload) {
 		if (typeof Notification === "undefined" || Notification.permission !== "granted") return;
 		if (document.visibilityState !== "visible") return;
-		const title = payload.notification?.title || t("profile.notifications");
-		const body = payload.notification?.body;
+		const { title, body } = pushCopy(payload);
 		const listId = payload.data?.sharedListId;
 		try {
 			const registration = await navigator.serviceWorker.ready;

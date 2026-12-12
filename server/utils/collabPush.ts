@@ -123,21 +123,17 @@ export async function notifyCollabPush(event: H3Event, intent: CollabPushIntent 
 			const link = `${origin}${sample.path}`;
 			const payload: MulticastMessage = {
 				tokens: group.map((entry) => entry.token),
-				notification: { title, body: sample.body },
 				data: {
+					title,
+					body: sample.body,
 					sharedListId: intent.sharedListId,
 					eventType: intent.eventType,
 					at: intent.at,
 					path: sample.path,
 				},
 				webpush: {
-					notification: {
-						title,
-						body: sample.body,
-						tag: `collab:${intent.sharedListId}`,
-						icon: `${origin}/pwa-192x192.png`,
-					},
 					fcmOptions: { link },
+					headers: { Urgency: "high", TTL: "86400" },
 				},
 			};
 			let response = await messaging.sendEachForMulticast(payload);

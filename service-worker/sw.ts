@@ -48,23 +48,32 @@ registerRoute(
 );
 
 function pushPath(notification: Notification): string {
-	const data = notification.data as { FCM_MSG?: { data?: { path?: string } } } | undefined;
-	const path = data?.FCM_MSG?.data?.path;
+	const data = notification.data as { path?: string; FCM_MSG?: { data?: { path?: string } } } | undefined;
+	const path = data?.path ?? data?.FCM_MSG?.data?.path;
 	if (typeof path === "string" && path.startsWith("/") && !path.startsWith("//")) return path;
 	return "";
 }
 
+function dataField(data: Record<string, string> | undefined, key: string): string {
+	const value = data?.[key];
+	return typeof value === "string" ? value : "";
+}
+
 // Registered before Firebase so an open window is moved to the list route.
-// Firebase still focuses that window, or opens `fcmOptions.link` when none is open.
 worker.addEventListener("notificationclick", (event) => {
+	event.notification.close();
 	const path = pushPath(event.notification);
 	if (!path) return;
 	event.waitUntil((async () => {
 		const url = new URL(path, worker.location.origin).href;
 		const clients = await worker.clients.matchAll({ type: "window", includeUncontrolled: true });
 		const client = clients.find((entry) => entry.url.startsWith(worker.location.origin));
-		if (!client || !("navigate" in client) || typeof client.navigate !== "function") return;
-		await client.navigate(url);
+		if (client && "navigate" in client && typeof client.navigate === "function") {
+			await client.navigate(url);
+			if ("focus" in client && typeof client.focus === "function") await client.focus();
+			return;
+		}
+		await worker.clients.openWindow(url);
 	})());
 });
 
@@ -73,7 +82,17 @@ if (firebaseWebConfig.apiKey && firebaseWebConfig.projectId && firebaseWebConfig
 	const app = getApps().find((entry) => entry.name === "mymdb-sw")
 		?? initializeApp(firebaseWebConfig, "mymdb-sw");
 	const messaging = getMessaging(app);
-	onBackgroundMessage(messaging, () => {
-		// A notification payload is shown by the Firebase SDK before this runs.
+	onBackgroundMessage(messaging, (payload) => {
+		const data = payload.data;
+		const title = dataField(data, "title") || "MyMDb";
+		const body = dataField(data, "body");
+		const listId = dataField(data, "sharedListId");
+		const path = dataField(data, "path");
+		return worker.registration.showNotification(title, {
+			body: body || undefined,
+			tag: listId ? `collab:${listId}` : "collab",
+			icon: `${worker.location.origin}/pwa-192x192.png`,
+			data: { path, sharedListId: listId },
+		});
 	});
 }
