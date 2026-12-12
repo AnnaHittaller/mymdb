@@ -3,11 +3,48 @@ import { getRequestURL } from "h3";
 import { getMessaging, type MulticastMessage } from "firebase-admin/messaging";
 import type { CollabPushIntent } from "../../domain/collab/pushIntent";
 import { collabPushBody, collabPushPath, collabPushTitle } from "../../domain/collab/pushIntent";
-import { normalizeAppLocale } from "../../domain/locale/appLocale";
+import { catalogKeysForActivityLocalization } from "../../domain/collab/activityItemTitles";
+import { appLocaleToTmdbLanguage, normalizeAppLocale, type AppLocale } from "../../domain/locale/appLocale";
+import type { MediaType } from "../../types/catalog";
 import { getFirebaseAdminApp } from "./firebaseAdminApp";
 import { useAdminFirestore } from "./adminFirestore";
 import { collabPushTranslate } from "./collabPushI18n";
 import { deleteFcmTokenHash, listFcmTokens } from "./fcmTokens";
+import { fetchTmdbMovie } from "./tmdbMovie";
+import { fetchTmdbTv } from "./tmdbTv";
+
+function titlesForLocale(
+	intent: CollabPushIntent,
+	locale: AppLocale,
+	cache: Map<AppLocale, Promise<Record<string, string>>>,
+): Promise<Record<string, string>> {
+	const cached = cache.get(locale);
+	if (cached) return cached;
+	const pending = lookupTitles(intent, locale);
+	cache.set(locale, pending);
+	return pending;
+}
+
+async function lookupTitles(intent: CollabPushIntent, locale: AppLocale): Promise<Record<string, string>> {
+	const event = intent.activityEvent;
+	if (!event || (event.type !== "item_added" && event.type !== "item_removed")) return {};
+	const language = appLocaleToTmdbLanguage(locale);
+	const titles: Record<string, string> = {};
+	await Promise.all(catalogKeysForActivityLocalization([event], intent.listItems ?? []).map(async (key) => {
+		const split = key.indexOf(":");
+		const mediaType = key.slice(0, split) as MediaType;
+		const id = key.slice(split + 1);
+		try {
+			const title = mediaType === "tv"
+				? (await fetchTmdbTv(id, language))?.name
+				: (await fetchTmdbMovie(id, language))?.title;
+			if (typeof title === "string" && title.trim()) titles[key] = title;
+		} catch (error) {
+			console.error("collab push title lookup failed", error);
+		}
+	}));
+	return titles;
+}
 
 const DROP_TOKEN_CODES = new Set([
 	"messaging/registration-token-not-registered",
@@ -28,6 +65,7 @@ export async function notifyCollabPush(event: H3Event, intent: CollabPushIntent 
 	try {
 		const db = useAdminFirestore(event);
 		const origin = getRequestURL(event).origin.replace(/\/$/, "");
+		const titlesByLocale = new Map<AppLocale, Promise<Record<string, string>>>();
 		const outbound: Outbound[] = [];
 		await Promise.all(intent.recipients.map(async (uid) => {
 			const [userSnap, tokens] = await Promise.all([
@@ -36,8 +74,9 @@ export async function notifyCollabPush(event: H3Event, intent: CollabPushIntent 
 			]);
 			if (userSnap.data()?.collabPushEnabled !== true || tokens.length === 0) return;
 			const locale = normalizeAppLocale(userSnap.data()?.locale);
+			const localizedTitles = await titlesForLocale(intent, locale, titlesByLocale);
 			const t = collabPushTranslate(locale);
-			const body = collabPushBody(intent, uid, t);
+			const body = collabPushBody(intent, uid, t, localizedTitles);
 			if (!body) return;
 			const path = collabPushPath(intent, uid);
 			for (const stored of tokens) {

@@ -125,6 +125,7 @@ export function addSharedItem(
 		actorDisplayName: actor.displayName,
 		itemId: item.id,
 		itemTitle: item.title,
+		itemMediaType: item.mediaType,
 	});
 }
 
@@ -151,6 +152,7 @@ export function removeSharedItem(
 			actorDisplayName: actor.displayName,
 			itemId: existing.id,
 			itemTitle: existing.title,
+			itemMediaType: existing.mediaType,
 		},
 	);
 }

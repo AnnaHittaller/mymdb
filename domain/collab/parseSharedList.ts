@@ -51,7 +51,14 @@ function parseActivity(value: unknown): SharedListActivityEvent | null {
 	const base = { at: value.at, actorUid: value.actorUid, actorDisplayName: value.actorDisplayName };
 	if (value.type === "item_added" || value.type === "item_removed") {
 		if (typeof value.itemId !== "string" || typeof value.itemTitle !== "string") return null;
-		return { ...base, type: value.type, itemId: value.itemId, itemTitle: value.itemTitle };
+		const itemMediaType = value.itemMediaType === "tv" ? "tv" : value.itemMediaType === "movie" ? "movie" : undefined;
+		return {
+			...base,
+			type: value.type,
+			itemId: value.itemId,
+			itemTitle: value.itemTitle,
+			...(itemMediaType ? { itemMediaType } : {}),
+		};
 	}
 	if (value.type === "title_renamed") {
 		if (typeof value.oldName !== "string" || typeof value.newName !== "string") return null;
