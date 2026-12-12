@@ -214,7 +214,7 @@ async function onShare() {
 		<div
 			class="pointer-events-none relative z-[1] flex min-w-0 flex-1 flex-col gap-2 min-[220px]:max-[410px]:min-h-0 min-[220px]:max-[410px]:gap-2.5">
 			<div class="flex min-w-0 flex-col gap-0.5 min-[220px]:max-[410px]:gap-2.5">
-				<div class="hidden shrink-0 min-[220px]:max-[410px]:block">
+				<div class="hidden shrink-0 min-[220px]:max-[410px]:block min-[220px]:max-[410px]:pt-1.5">
 					<span class="inline-flex items-center gap-1 text-fg-default">
 						<UIcon
 							name="i-heroicons-star-20-solid"

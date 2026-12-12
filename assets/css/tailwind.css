@@ -402,6 +402,12 @@
 	column-gap: 1.25rem;
 }
 
+@media screen and (max-width: 639px) {
+	.movie-grid {
+		padding-bottom: 1rem;
+	}
+}
+
 @media (width >= 220px) and (width <= 410px) {
 	.movie-grid {
 		grid-template-columns: 1fr;

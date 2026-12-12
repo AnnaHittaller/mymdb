@@ -116,6 +116,11 @@ async function onWatchTrailer() {
 						block
 						size="lg"
 						class="text-lg"
+						:ui="{
+							base: 'leading-none max-md:py-3.5',
+							label: 'leading-none',
+							leadingIcon: 'shrink-0',
+						}"
 						@play="onWatchTrailer" />
 					<DetailPosterActions :payload="listPayload" />
 				</div>
