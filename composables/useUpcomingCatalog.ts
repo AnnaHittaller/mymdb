@@ -59,10 +59,10 @@ export function useUpcomingCatalog(
 
 export async function fetchUpcomingCatalogPage(
 	page: number,
-	prefs?: CatalogPrefs | null,
+	prefs: CatalogPrefs | null | undefined,
+	language: string,
 ): Promise<TrendingItem[]> {
-	const { locale } = useI18n()
 	return await $fetch<TrendingItem[]>("/api/catalog/upcoming", {
-		query: buildQuery(page, prefs, locale.value),
+		query: buildQuery(page, prefs, language),
 	})
 }

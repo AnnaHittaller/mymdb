@@ -1,6 +1,6 @@
 import type { SharedListActivityEvent } from "../../types/collab";
 
-type ActivityTranslate = (key: string, params?: Record<string, string>) => string;
+export type ActivityTranslate = (key: string, params?: Record<string, string>) => string;
 
 export function collabActivityMessage(event: SharedListActivityEvent, t: ActivityTranslate): string {
 	switch (event.type) {

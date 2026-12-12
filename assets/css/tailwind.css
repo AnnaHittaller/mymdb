@@ -402,6 +402,19 @@
 	column-gap: 1.25rem;
 }
 
+@media screen and (max-width: 639px) {
+	.movie-grid {
+		padding-bottom: 1rem;
+	}
+}
+
+@media (width >= 220px) and (width <= 410px) {
+	.movie-grid {
+		grid-template-columns: 1fr;
+		row-gap: 0.75rem;
+	}
+}
+
 /* Discover filter triggers — slot classes from constants/discoverFilterUi.ts → app.config.ts */
 @utility discover-filter-control {
 	@apply relative inline-flex w-full min-w-0 cursor-pointer items-center gap-2 border border-border-default !bg-default text-base text-fg-default shadow-none outline-none ring-0 transition-colors;

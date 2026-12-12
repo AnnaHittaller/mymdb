@@ -5,6 +5,7 @@ import { sharedItemsAsUserMovies } from "~/domain/collab/pointers";
 import type { UserList } from "~/types/list";
 import type { UserMovie } from "~/types/movie";
 import { catalogKey, defaultMediaType } from "~/utils/catalogKey";
+import { collectionCardArrowButtonUi } from "~/constants/collectionCardUi";
 import { NuxtLink } from "#components";
 
 const props = withDefaults(
@@ -107,10 +108,6 @@ const countLabel = computed(() => {
 
 const isEmpty = computed(() => displayMovies.value.length === 0);
 
-const arrowButtonUi = {
-	base: "size-8",
-	leadingIcon: "size-4",
-};
 </script>
 
 <template>
@@ -186,8 +183,7 @@ const arrowButtonUi = {
 					icon="i-heroicons-arrow-right-20-solid"
 					tabindex="-1"
 					aria-hidden="true"
-					class="pointer-events-none shrink-0 group-hover:border-primary group-hover:text-primary"
-					:ui="arrowButtonUi" />
+					:ui="collectionCardArrowButtonUi" />
 				<slot v-else name="reorder-handle" />
 			</div>
 		</component>

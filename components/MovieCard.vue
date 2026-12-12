@@ -187,77 +187,96 @@ async function onShare() {
 
 <template>
 	<article
-		class="flex w-full flex-col gap-2 rounded-xl border border-border-default bg-surface-overlay p-3 backdrop-blur-md"
+		class="relative flex w-full flex-col gap-2 rounded-xl border border-border-default bg-surface-overlay p-3 backdrop-blur-md min-[220px]:max-[410px]:flex-row min-[220px]:max-[410px]:items-stretch min-[220px]:max-[410px]:gap-2 min-[220px]:max-[410px]:p-2"
 		:class="highlighted ? 'ring-2 ring-primary' : undefined">
-		<NuxtLink :to="detailPath" class="relative block">
+		<NuxtLink
+			:to="detailPath"
+			class="absolute inset-0 z-0 rounded-xl"
+			:aria-label="displayTitle" />
+		<div
+			class="relative z-[1] block min-[220px]:max-[410px]:flex min-[220px]:max-[410px]:w-1/3 min-[220px]:max-[410px]:shrink-0 min-[220px]:max-[410px]:self-stretch pointer-events-none">
 			<img
 				v-if="posterPath"
 				:src="`${POSTER_IMAGE_URL}${posterPath}`"
-				:alt="displayTitle"
+				alt=""
 				width="342"
 				height="513"
 				loading="lazy"
 				decoding="async"
-				class="aspect-2/3 w-full rounded-lg object-cover">
+				class="aspect-2/3 w-full rounded-lg object-cover min-[220px]:max-[410px]:aspect-auto min-[220px]:max-[410px]:h-full min-[220px]:max-[410px]:min-h-0 min-[220px]:max-[410px]:w-full">
 			<CatalogMediaBadge v-if="showMediaType" overlay :media-type="resolvedMediaType" />
 			<div
-				class="absolute right-1.5 top-1.5 inline-flex items-center justify-center gap-0.5 rounded bg-surface-overlay/50 px-1.5 py-0.5 text-fg-default backdrop-blur-sm">
+				class="absolute right-1.5 top-1.5 inline-flex items-center justify-center gap-0.5 rounded bg-surface-overlay/50 px-1.5 py-0.5 text-fg-default backdrop-blur-sm min-[220px]:max-[410px]:hidden">
 				<UIcon name="i-heroicons-star-20-solid" class="block size-4 shrink-0 -translate-y-[2px] text-rating" />
 				<span class="text-sm leading-none tabular-nums">{{ ratingLabel }}</span>
 			</div>
-		</NuxtLink>
-		<div class="flex min-w-0 flex-col gap-0.5">
-			<NuxtLink :to="detailPath" class="line-clamp-1 text-base font-medium leading-tight text-fg-default">
-				{{ displayTitle }}
-			</NuxtLink>
-			<p v-if="genreLabel" class="line-clamp-1 text-sm leading-tight text-fg-muted">
-				{{ genreLabel }}
-			</p>
 		</div>
 		<div
-			v-if="user || !editing"
-			class="flex h-6 max-h-6 min-h-6 w-full shrink-0 flex-nowrap items-center gap-3 transition-colors duration-200">
+			class="pointer-events-none relative z-[1] flex min-w-0 flex-1 flex-col gap-2 min-[220px]:max-[410px]:min-h-0 min-[220px]:max-[410px]:gap-2.5">
+			<div class="flex min-w-0 flex-col gap-0.5 min-[220px]:max-[410px]:gap-2.5">
+				<div class="hidden shrink-0 min-[220px]:max-[410px]:block min-[220px]:max-[410px]:pt-1.5">
+					<span class="inline-flex items-center gap-1 text-fg-default">
+						<UIcon
+							name="i-heroicons-star-20-solid"
+							class="block size-5 shrink-0 -translate-y-[2px] text-rating"
+							aria-hidden="true" />
+						<span class="text-base leading-none tabular-nums">{{ ratingLabel }}</span>
+					</span>
+				</div>
+				<p
+					class="line-clamp-1 min-w-0 text-base font-medium leading-tight text-fg-default min-[220px]:max-[410px]:line-clamp-2 min-[220px]:max-[410px]:text-lg min-[220px]:max-[410px]:font-semibold min-[220px]:max-[410px]:leading-snug">
+					{{ displayTitle }}
+				</p>
+				<p
+					v-if="genreLabel"
+					class="line-clamp-1 text-sm leading-tight text-fg-muted min-[220px]:max-[410px]:text-base min-[220px]:max-[410px]:leading-snug">
+					{{ genreLabel }}
+				</p>
+			</div>
+			<div
+				v-if="user || !editing"
+				class="pointer-events-auto relative z-10 flex h-8 max-h-8 min-h-8 w-full shrink-0 flex-nowrap items-center gap-3 transition-colors duration-200 min-[220px]:max-[410px]:mt-auto md:h-6 md:max-h-6 md:min-h-6">
 			<template v-if="user && !editing">
 				<MovieCardIconTooltip :text="$t('detail.saveToList')">
 					<button
 						type="button"
-						class="flex h-6 cursor-pointer items-center leading-none transition-colors duration-200"
+						class="flex h-8 cursor-pointer items-center leading-none transition-colors duration-200 md:h-6"
 						:class="bookmarkClass"
 						:aria-label="$t('detail.saveToList')"
 						@click="pickerOpen = true">
-						<IconAddToList class="size-6" />
+						<IconAddToList class="size-7 md:size-6" />
 					</button>
 				</MovieCardIconTooltip>
 				<MovieCardIconTooltip
 					:text="inWatchNext ? $t('detail.removeWatchNext') : $t('detail.addWatchNext')">
 					<button
 						type="button"
-						class="flex h-6 cursor-pointer items-center leading-none transition-colors duration-200"
+						class="flex h-8 cursor-pointer items-center leading-none transition-colors duration-200 md:h-6"
 						:class="watchNextClass"
 						:aria-label="inWatchNext ? $t('detail.removeWatchNext') : $t('detail.addWatchNext')"
 						@click="toggleWatchNext">
-						<UIcon name="i-heroicons-play-circle" class="size-6" />
+						<UIcon name="i-heroicons-play-circle" class="size-7 md:size-6" />
 					</button>
 				</MovieCardIconTooltip>
 				<MovieCardIconTooltip
 					:text="seen ? $t('detail.unmarkSeen') : $t('detail.markSeen')">
 					<button
 						type="button"
-						class="flex h-6 cursor-pointer items-center leading-none transition-colors duration-200"
+						class="flex h-8 cursor-pointer items-center leading-none transition-colors duration-200 md:h-6"
 						:class="seenClass"
 						:aria-label="seen ? $t('detail.unmarkSeen') : $t('detail.markSeen')"
 						@click="toggleSeen">
-						<UIcon name="i-heroicons-check-badge" class="size-6" />
+						<UIcon name="i-heroicons-check-badge" class="size-7 md:size-6" />
 					</button>
 				</MovieCardIconTooltip>
 			</template>
 			<MovieCardIconTooltip v-if="!editing" wrapper-class="ml-auto" :text="$t('common.share')">
 				<button
 					type="button"
-					class="ml-auto flex h-6 cursor-pointer items-center leading-none text-fg-subtle transition-colors duration-200 hover:text-primary"
+					class="ml-auto flex h-8 cursor-pointer items-center leading-none text-fg-subtle transition-colors duration-200 hover:text-primary md:h-6"
 					:aria-label="$t('common.share')"
 					@click="onShare">
-					<UIcon name="i-heroicons-share" class="size-6" />
+					<UIcon name="i-heroicons-share" class="size-7 md:size-6" />
 				</button>
 			</MovieCardIconTooltip>
 			<MovieCardIconTooltip
@@ -266,12 +285,13 @@ async function onShare() {
 				:text="$t('detail.removeFromList')">
 				<button
 					type="button"
-					class="flex h-6 cursor-pointer items-center leading-none text-fg-subtle transition-colors duration-200 hover:text-primary"
+					class="flex h-8 cursor-pointer items-center leading-none text-fg-subtle transition-colors duration-200 hover:text-primary md:h-6"
 					:aria-label="$t('detail.removeFromList')"
 					@click="emit('remove-from-list')">
-					<UIcon name="i-heroicons-x-circle" class="size-6" />
+					<UIcon name="i-heroicons-x-circle" class="size-7 md:size-6" />
 				</button>
 			</MovieCardIconTooltip>
+			</div>
 		</div>
 		<ListPickerOverlay v-model:open="pickerOpen" :movie-payload="moviePayload" />
 	</article>

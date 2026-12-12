@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { MY_MOVIES_LIST_ID, WATCH_NEXT_LIST_ID } from "./listConstants";
-import { toStoredList, toUserDocument } from "./vueFireStore";
+import { serializeUserDocument, toStoredList, toUserDocument } from "./vueFireStore";
 
 describe("toUserDocument", () => {
 	it("keeps an explicit tv type and leaves an untyped row untyped", () => {
@@ -98,5 +98,25 @@ describe("toUserDocument", () => {
 			kind: "shared",
 			sharedListId: "shared-1",
 		});
+	});
+
+	it("keeps an explicit push preference and omits one that was never set", () => {
+		const base = {
+			uid: "user-1",
+			username: "anna",
+			email: "a@example.com",
+			theme: "emerald",
+			movies: [],
+		};
+		const absent = toUserDocument(base, "user-1");
+		expect(absent?.collabPushEnabled).toBeUndefined();
+		expect(serializeUserDocument(absent!).collabPushEnabled).toBeUndefined();
+
+		const declined = toUserDocument({ ...base, collabPushEnabled: false }, "user-1");
+		expect(declined?.collabPushEnabled).toBe(false);
+		expect(serializeUserDocument(declined!).collabPushEnabled).toBe(false);
+
+		const enabled = toUserDocument({ ...base, collabPushEnabled: true }, "user-1");
+		expect(serializeUserDocument(enabled!).collabPushEnabled).toBe(true);
 	});
 });

@@ -24,5 +24,8 @@ export const PROVIDER_LOGO_IMAGE_URL = "https://image.tmdb.org/t/p/w92";
 
 export const CACHE_DURATION = 1000 * 60 * 60 * 24; // 24 hours
 
+/** Person combined credits (filmography); changes infrequently. */
+export const PERSON_FILMOGRAPHY_CACHE_DURATION = 1000 * 60 * 60 * 24 * 7; // 7 days
+
 /** Ids sent in one catalog summary request. */
 export const CATALOG_SUMMARY_CHUNK = 20;

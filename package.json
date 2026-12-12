@@ -16,6 +16,7 @@
     "test:e2e": "node ./scripts/playwright-test.mjs",
     "test:e2e:local": "node ./scripts/e2e-with-emulators.mjs",
     "typecheck": "node ./scripts/with-system-ca.mjs typecheck",
+    "purge:published-lists": "node --env-file=.env ./scripts/purge-expired-published-lists.mjs",
     "postinstall": "nuxt prepare && node ./scripts/setup-githooks.mjs"
   },
   "devDependencies": {

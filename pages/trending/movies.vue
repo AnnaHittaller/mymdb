@@ -6,6 +6,7 @@ definePageMeta({
 	layout: "default",
 });
 
+const { locale } = useI18n();
 const page = ref(1);
 const items = ref<TrendingItem[]>([]);
 const hasMore = ref(false);
@@ -16,7 +17,7 @@ async function loadPage(requestedPage: number) {
 	pending.value = true;
 	error.value = false;
 	try {
-		const results = await fetchTrendingCatalogPage("movie", requestedPage);
+		const results = await fetchTrendingCatalogPage("movie", requestedPage, locale.value);
 		hasMore.value = results.length >= 20;
 		const visible = results.filter((item) => item.poster);
 		if (requestedPage === 1) {

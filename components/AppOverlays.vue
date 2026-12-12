@@ -1,5 +1,12 @@
 <script setup lang="ts">
 const open = ref(false);
+const {
+	promptOpen: pushPromptOpen,
+	busy: pushBusy,
+	iosHint: pushIosHint,
+	enableAccount: enablePush,
+	declinePrompt: declinePush,
+} = useCollabPush();
 const { $pwa } = useNuxtApp();
 const { isTouchMode } = useTouchMode();
 
@@ -55,6 +62,37 @@ function dismiss() {
 							color="neutral"
 							:label="$t('profile.notNow')"
 							@click="dismiss" />
+					</div>
+				</div>
+			</template>
+		</UModal>
+		<UModal
+			v-model:open="pushPromptOpen"
+			:title="$t('profile.notificationsPromptTitle')"
+			:dismissible="false"
+			:ui="{ content: 'max-w-md' }">
+			<template #body>
+				<div class="space-y-4 p-2">
+					<p class="text-lg text-fg-muted">{{ $t("profile.notificationsPromptBody") }}</p>
+					<p v-if="pushIosHint" class="text-sm text-fg-muted">{{ $t("profile.notificationsIosHint") }}</p>
+					<NuxtLink to="/legal#privacy" class="text-sm text-primary hover:underline">
+						{{ $t("profile.notificationsLegal") }}
+					</NuxtLink>
+					<div class="flex flex-col gap-2 pt-2">
+						<UButton
+							block
+							size="lg"
+							:loading="pushBusy"
+							:label="$t('profile.notificationsEnable')"
+							@click="enablePush()" />
+						<UButton
+							block
+							size="lg"
+							variant="outline"
+							color="neutral"
+							:disabled="pushBusy"
+							:label="$t('profile.notificationsNotNow')"
+							@click="declinePush()" />
 					</div>
 				</div>
 			</template>

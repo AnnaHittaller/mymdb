@@ -35,7 +35,7 @@ export default defineAppConfig({
 					color: "custom",
 					variant: "iconbutton",
 					class:
-						"rounded-full border border-border-default bg-surface-overlay/80 font-medium text-fg-subtle shadow-none ring-0 hover:border-primary hover:bg-surface-overlay hover:text-primary focus-visible:outline-3 focus-visible:outline-primary/25",
+						"rounded-full border border-border-default bg-surface-overlay/80 font-medium text-fg-subtle max-md:text-primary shadow-none ring-0 hover:border-primary hover:bg-surface-overlay hover:text-primary focus-visible:outline-3 focus-visible:outline-primary/25",
 				},
 				{
 					size: "icon",
@@ -80,7 +80,7 @@ export default defineAppConfig({
 		},
 		avatar: {
 			slots: {
-				root: "bg-surface-inset",
+				root: "bg-surface-inset leading-none",
 				fallback: "text-primary",
 			},
 		},

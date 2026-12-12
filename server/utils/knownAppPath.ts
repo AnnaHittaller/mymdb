@@ -52,6 +52,7 @@ function isKnownApiPath(pathname: string): boolean {
 		return true;
 	}
 	if (pathname === "/api/movies/person/search") return true;
+	if (/^\/api\/movies\/person\/\d+\/credits$/.test(pathname)) return true;
 	if (/^\/api\/movies\/\d+$/.test(pathname)) return true;
 	if (
 		/^\/api\/tv\/(?:genres|recommendations|\d+(?:\/season\/\d+)?)$/.test(

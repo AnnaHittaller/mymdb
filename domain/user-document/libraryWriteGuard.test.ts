@@ -54,6 +54,12 @@ describe("metadataOnlyPatch", () => {
 		expect(metadataOnlyPatch(library, { ...library, locale: "en" })).toEqual({ locale: "en" });
 	});
 
+	it("patches an explicit push preference without sending the library", () => {
+		expect(metadataOnlyPatch(library, { ...library, collabPushEnabled: false })).toEqual({
+			collabPushEnabled: false,
+		});
+	});
+
 	it("returns an empty patch when nothing changed", () => {
 		expect(metadataOnlyPatch(library, { ...library })).toEqual({});
 	});

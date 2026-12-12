@@ -22,6 +22,15 @@ const productionTrailerCsp = [
   "connect-src 'self' https://api.themoviedb.org https://*.googleapis.com https://*.firebaseio.com https://*.google.com wss://*.firebaseio.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com",
 ].join('; ')
 
+const firebaseWebConfig = {
+  apiKey: process.env.FIREBASE_APIKEY ?? '',
+  authDomain: process.env.FIREBASE_AUTHDOMAIN ?? '',
+  projectId: process.env.FIREBASE_PROJECTID ?? '',
+  storageBucket: process.env.FIREBASE_STORAGEBUCKET ?? '',
+  messagingSenderId: process.env.FIREBASE_MESSAGINGSENDERID ?? '',
+  appId: process.env.FIREBASE_APPID ?? '',
+}
+
 const pwaManifest = {
   name: 'MyMDb',
   short_name: 'MyMDb',
@@ -99,38 +108,17 @@ export default defineNuxtConfig({
   pwa: {
     // autoUpdate: installed PWAs must pick up the session-mint fix without an uninstall.
     registerType: 'autoUpdate',
+    // buildSW bundles one TypeScript worker. injectManifest is rejected for a .ts source in this @vite-pwa/nuxt.
+    strategies: 'buildSW',
+    filename: 'sw.js',
+    swType: 'module',
     manifest: pwaManifest,
-    generateSW: {
+    buildSW: {
+      swSrc: 'service-worker/sw.ts',
       globPatterns: ['**/*.{js,css,woff2,png,ico,svg}'],
-      // Do not ignore `**/*.json`: @vite-pwa/nuxt precaches `_nuxt/builds/**/*.json` (app manifest).
+      // Do not ignore `**/*.json`: the precache includes `_nuxt/builds/**/*.json` (app manifest).
       globIgnores: ['**/*.html', '**/server/**'],
       globStrict: false,
-      navigateFallback: undefined,
-      navigateFallbackDenylist: [/^\/api\//],
-      cleanupOutdatedCaches: true,
-      runtimeCaching: [
-        {
-          urlPattern: ({ url }) => url.pathname.startsWith('/api/_nuxt_icon'),
-          handler: 'CacheFirst',
-          options: {
-            cacheName: 'mymdb-nuxt-icons',
-            expiration: {
-              maxEntries: 256,
-              maxAgeSeconds: 60 * 60 * 24 * 30,
-            },
-          },
-        },
-        {
-          urlPattern: ({ url }) => url.pathname.startsWith('/api/'),
-          handler: 'NetworkOnly',
-        },
-        {
-          // Never serve a cached document. Stale HTML plus a new bundle is a hydration
-          // mismatch, and that mismatch is what drops the sidebar under the page.
-          urlPattern: ({ request }) => request.mode === 'navigate',
-          handler: 'NetworkOnly',
-        },
-      ],
     },
     client: {
       registerPlugin: true,
@@ -138,6 +126,7 @@ export default defineNuxtConfig({
     },
     devOptions: {
       enabled: true,
+      type: 'module',
     },
   },
 
@@ -199,14 +188,7 @@ export default defineNuxtConfig({
     enabled: firebaseEmulatorsActive,
     host: '127.0.0.1',
    },
-   config: {
-     apiKey: process.env.FIREBASE_APIKEY,
-     authDomain: process.env.FIREBASE_AUTHDOMAIN,
-     projectId: process.env.FIREBASE_PROJECTID,
-     storageBucket: process.env.FIREBASE_STORAGEBUCKET,
-     messagingSenderId: process.env.FIREBASE_MESSAGINGSENDERID,
-     appId: process.env.FIREBASE_APPID,
-   },
+   config: firebaseWebConfig,
  },
 
    runtimeConfig: {
@@ -214,8 +196,16 @@ export default defineNuxtConfig({
      apiBaseUrl: process.env.NUXT_API_BASE_URL,
      apiBearerToken: process.env.NUXT_API_BEARER_TOKEN,
      dtdApiKey: process.env.DTD_API_KEY,
-     public: {},
+     public: {
+       firebaseVapidKey: process.env.NUXT_PUBLIC_FIREBASE_VAPID_KEY || process.env.FIREBASE_VAPID_KEY || '',
+     },
    },
+
+  vite: {
+    define: {
+      __MYMDB_FIREBASE_WEB_CONFIG__: JSON.stringify(firebaseWebConfig),
+    },
+  },
 
   i18n: {
     defaultLocale: 'en',
