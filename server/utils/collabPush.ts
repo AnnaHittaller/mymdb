@@ -67,22 +67,44 @@ export async function notifyCollabPush(event: H3Event, intent: CollabPushIntent 
 		const origin = getRequestURL(event).origin.replace(/\/$/, "");
 		const titlesByLocale = new Map<AppLocale, Promise<Record<string, string>>>();
 		const outbound: Outbound[] = [];
+		let skippedDisabled = 0;
+		let skippedNoTokens = 0;
+		let skippedEmptyBody = 0;
 		await Promise.all(intent.recipients.map(async (uid) => {
 			const [userSnap, tokens] = await Promise.all([
 				db.collection("users").doc(uid).get(),
 				listFcmTokens(db, uid),
 			]);
-			if (userSnap.data()?.collabPushEnabled !== true || tokens.length === 0) return;
+			if (userSnap.data()?.collabPushEnabled !== true) {
+				skippedDisabled += 1;
+				return;
+			}
+			if (tokens.length === 0) {
+				skippedNoTokens += 1;
+				return;
+			}
 			const locale = normalizeAppLocale(userSnap.data()?.locale);
 			const localizedTitles = await titlesForLocale(intent, locale, titlesByLocale);
 			const t = collabPushTranslate(locale);
 			const body = collabPushBody(intent, uid, t, localizedTitles);
-			if (!body) return;
+			if (!body) {
+				skippedEmptyBody += 1;
+				return;
+			}
 			const path = collabPushPath(intent, uid);
 			for (const stored of tokens) {
 				outbound.push({ token: stored.token, hash: stored.hash, uid, locale, body, path });
 			}
 		}));
+		console.info("collab push", {
+			eventType: intent.eventType,
+			origin,
+			recipients: intent.recipients.length,
+			skippedDisabled,
+			skippedNoTokens,
+			skippedEmptyBody,
+			outbound: outbound.length,
+		});
 		if (outbound.length === 0) return;
 
 		const groups = new Map<string, Outbound[]>();
@@ -125,6 +147,14 @@ export async function notifyCollabPush(event: H3Event, intent: CollabPushIntent 
 				await new Promise((resolve) => setTimeout(resolve, 500));
 				response = await messaging.sendEachForMulticast(payload);
 			}
+			const failureCodes = response.responses
+				.map((entry) => entry.error?.code)
+				.filter((code): code is string => Boolean(code));
+			console.info("collab push send", {
+				successCount: response.successCount,
+				failureCount: response.failureCount,
+				failureCodes,
+			});
 			await Promise.all(response.responses.map(async (entry, index) => {
 				const code = entry.error?.code;
 				const target = group[index];

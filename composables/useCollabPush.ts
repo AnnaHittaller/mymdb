@@ -6,7 +6,8 @@ const DEVICE_KEY = "mymdb_collab_push_device";
 const PROMPT_KEY = "mymdb_collab_push_prompt";
 const NUDGE_KEY = "mymdb_collab_push_device_nudge";
 
-let listening = false;
+let messageListenerAttached = false;
+let swClickListening = false;
 let nudged = false;
 const toastTimers = new Map<string, ReturnType<typeof setTimeout>>();
 
@@ -18,6 +19,15 @@ export function markCollabPushPrompt() {
 function safePath(value: unknown): string | null {
 	if (typeof value !== "string" || !value.startsWith("/") || value.startsWith("//")) return null;
 	return value;
+}
+
+function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
+	return Promise.race([
+		promise,
+		new Promise<T>((_, reject) => {
+			setTimeout(() => reject(new Error("timeout")), ms);
+		}),
+	]);
 }
 
 export function useCollabPush() {
@@ -59,11 +69,11 @@ export function useCollabPush() {
 	async function currentToken(): Promise<string | null> {
 		const client = await messaging();
 		if (!client || typeof Notification === "undefined" || Notification.permission !== "granted") return null;
-		const registration = await navigator.serviceWorker.ready;
-		const token = await getToken(client, {
+		const registration = await withTimeout(navigator.serviceWorker.ready, 25_000);
+		const token = await withTimeout(getToken(client, {
 			vapidKey,
 			serviceWorkerRegistration: registration,
-		});
+		}), 25_000);
 		return token || null;
 	}
 
@@ -118,10 +128,14 @@ export function useCollabPush() {
 				return;
 			}
 			await setEnabled(true);
+			await ensureMessagingListener();
 			promptOpen.value = false;
 		} catch (error) {
 			console.error(error);
-			toast.add({ title: t("profile.notificationsUnavailable"), color: "error" });
+			const title = error instanceof Error && error.message === "timeout"
+				? t("profile.notificationsEnableTimeout")
+				: t("profile.notificationsUnavailable");
+			toast.add({ title, color: "error" });
 		} finally {
 			busy.value = false;
 		}
@@ -229,19 +243,44 @@ export function useCollabPush() {
 		}, 3_000));
 	}
 
-	function start() {
-		if (!import.meta.client || listening) return;
-		listening = true;
-		refreshDeviceState();
-		void (async () => {
-			const client = await messaging();
-			messagingReady.value = Boolean(client);
-			if (!client) return;
-			onMessage(client, (payload) => {
-				showForegroundToast(payload);
+	async function showForegroundSystemNotification(payload: MessagePayload) {
+		if (typeof Notification === "undefined" || Notification.permission !== "granted") return;
+		if (document.visibilityState !== "visible") return;
+		const title = payload.notification?.title || t("profile.notifications");
+		const body = payload.notification?.body;
+		const listId = payload.data?.sharedListId;
+		try {
+			const registration = await navigator.serviceWorker.ready;
+			await registration.showNotification(title, {
+				body: typeof body === "string" ? body : undefined,
+				tag: typeof listId === "string" ? `collab:${listId}` : "collab",
+				icon: "/pwa-192x192.png",
+				data: payload.data,
 			});
-		})();
-		navigator.serviceWorker?.addEventListener("message", (event) => {
+		} catch (error) {
+			console.error("collab push foreground notification failed", error);
+		}
+	}
+
+	async function ensureMessagingListener(): Promise<boolean> {
+		const client = await messaging();
+		messagingReady.value = Boolean(client);
+		if (!client || messageListenerAttached) return Boolean(client);
+		messageListenerAttached = true;
+		onMessage(client, (payload) => {
+			showForegroundToast(payload);
+			void showForegroundSystemNotification(payload);
+		});
+		return true;
+	}
+
+	function start() {
+		if (!import.meta.client) return;
+		refreshDeviceState();
+		void ensureMessagingListener();
+		if (swClickListening || !navigator.serviceWorker) return;
+		swClickListening = true;
+		navigator.serviceWorker.addEventListener("message", (event) => {
 			const data = event.data as { messageType?: string; data?: { path?: string }; path?: string } | null;
 			if (data?.messageType !== "notification-clicked") return;
 			const path = safePath(data.data?.path ?? data.path);
@@ -260,10 +299,14 @@ export function useCollabPush() {
 		watch(
 			() => [userDocument.loaded.value, userDocument.collabPushEnabled.value, messagingReady.value, route.fullPath] as const,
 			() => {
+				void ensureMessagingListener();
 				maybePrompt();
 				maybeNudge();
 			},
 		);
+		watch(user, () => {
+			void ensureMessagingListener();
+		});
 	}
 
 	return {

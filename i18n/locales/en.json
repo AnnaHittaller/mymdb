@@ -349,6 +349,7 @@
     "notificationsPromptBody": "When someone else changes a list you joined, MyMDb can show a notification on this device. You can turn this off in Profile.",
     "notificationsNotNow": "Not now",
     "notificationsIosHint": "On iPhone and iPad, notifications work after you add MyMDb to the Home Screen.",
+    "notificationsEnableTimeout": "Enabling notifications took too long. Refresh the page and try again.",
     "notificationsLegal": "Privacy details",
     "catalogIntro": "Your default Coming soon list stays the same for everyone. These picks only move matching titles higher for you. Nothing is stored in this browser—only on your account.",
     "movieGenres": "Movie genres",

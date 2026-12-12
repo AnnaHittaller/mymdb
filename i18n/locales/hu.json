@@ -349,6 +349,7 @@
     "notificationsPromptBody": "Ha valaki más módosít egy listát, amelyhez csatlakoztál, a MyMDb értesítést mutathat ezen az eszközön. A profilban kikapcsolhatod.",
     "notificationsNotNow": "Most nem",
     "notificationsIosHint": "iPhone-on és iPaden az értesítések akkor működnek, ha a MyMDb a kezdőképernyőn van.",
+    "notificationsEnableTimeout": "Az értesítések bekapcsolása túl sokáig tartott. Frissíts az oldalt, és próbáld újra.",
     "notificationsLegal": "Adatvédelmi részletek",
     "catalogIntro": "Az alapértelmezett „Hamarosan” lista mindenki számára ugyanaz. Ezekkel a beállításokkal csak a számodra releváns címeket soroljuk előrébb. A beállításokat nem a böngésződben, hanem a fiókodban mentjük.",
     "movieGenres": "Film műfajai",

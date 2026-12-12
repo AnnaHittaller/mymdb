@@ -349,6 +349,7 @@
     "notificationsPromptBody": "Wenn jemand anderes eine Liste ändert, der du beigetreten bist, kann MyMDb auf diesem Gerät eine Benachrichtigung zeigen. Du kannst das im Profil ausschalten.",
     "notificationsNotNow": "Nicht jetzt",
     "notificationsIosHint": "Auf iPhone und iPad funktionieren Benachrichtigungen, nachdem du MyMDb zum Home-Bildschirm hinzugefügt hast.",
+    "notificationsEnableTimeout": "Aktivieren hat zu lange gedauert. Seite neu laden und erneut versuchen.",
     "notificationsLegal": "Details zum Datenschutz",
     "catalogIntro": "Die Standardliste „Demnächst“ ist für alle gleich. Diese Auswahl hebt nur passende Titel für dich hervor. Nichts wird in diesem Browser gespeichert — nur auf deinem Konto.",
     "movieGenres": "Film-Genres",
