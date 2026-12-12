@@ -54,10 +54,53 @@ function pushPath(notification: Notification): string {
 	return "";
 }
 
-function dataField(data: Record<string, string> | undefined, key: string): string {
-	const value = data?.[key];
+function asRecord(value: unknown): Record<string, unknown> | undefined {
+	return value !== null && typeof value === "object" && !Array.isArray(value)
+		? value as Record<string, unknown>
+		: undefined;
+}
+
+function textField(value: unknown): string {
 	return typeof value === "string" ? value : "";
 }
+
+function collabNotice(raw: unknown): { title: string; body: string; listId: string; path: string } {
+	const payload = asRecord(raw) ?? {};
+	const nested = asRecord(payload.data);
+	const data = nested ?? payload;
+	const inner = asRecord(data.data) ?? data;
+	const notification = asRecord(payload.notification) ?? asRecord(data.notification);
+	return {
+		title: textField(inner.title) || textField(data.title) || textField(notification?.title) || "MyMDb",
+		body: textField(inner.body) || textField(data.body) || textField(notification?.body),
+		listId: textField(inner.sharedListId) || textField(data.sharedListId),
+		path: textField(inner.path) || textField(data.path),
+	};
+}
+
+async function showCollabNotice(raw: unknown): Promise<void> {
+	const { title, body, listId, path } = collabNotice(raw);
+	await worker.registration.showNotification(title, {
+		body: body || undefined,
+		tag: listId ? `collab:${listId}` : "collab",
+		icon: `${worker.location.origin}/pwa-192x192.png`,
+		data: { path, sharedListId: listId },
+	});
+}
+
+// Chrome shows "This site has been updated in the background" if a push is
+// received and no notification is shown during this event's waitUntil.
+worker.addEventListener("push", (event) => {
+	event.waitUntil((async () => {
+		let raw: unknown;
+		try {
+			raw = event.data ? event.data.json() : undefined;
+		} catch {
+			raw = undefined;
+		}
+		await showCollabNotice(raw);
+	})());
+});
 
 // Registered before Firebase so an open window is moved to the list route.
 worker.addEventListener("notificationclick", (event) => {
@@ -82,17 +125,5 @@ if (firebaseWebConfig.apiKey && firebaseWebConfig.projectId && firebaseWebConfig
 	const app = getApps().find((entry) => entry.name === "mymdb-sw")
 		?? initializeApp(firebaseWebConfig, "mymdb-sw");
 	const messaging = getMessaging(app);
-	onBackgroundMessage(messaging, (payload) => {
-		const data = payload.data;
-		const title = dataField(data, "title") || "MyMDb";
-		const body = dataField(data, "body");
-		const listId = dataField(data, "sharedListId");
-		const path = dataField(data, "path");
-		return worker.registration.showNotification(title, {
-			body: body || undefined,
-			tag: listId ? `collab:${listId}` : "collab",
-			icon: `${worker.location.origin}/pwa-192x192.png`,
-			data: { path, sharedListId: listId },
-		});
-	});
+	onBackgroundMessage(messaging, (payload) => showCollabNotice(payload));
 }
