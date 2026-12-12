@@ -35,7 +35,9 @@ import { SHARED_LISTS_COLLECTION, type CollaborativeListView, type SharedListDoc
 import type { MediaType } from "../../types/catalog";
 import { catalogKey } from "../../utils/catalogKey";
 import { isCollaborativeListId, syncListOrder } from "../../domain/user-document/listHelpers";
+import { collabPushIntent } from "../../domain/collab/pushIntent";
 import { useAdminFirestore } from "./adminFirestore";
+import { notifyCollabPush } from "./collabPush";
 import { rethrowCollabError } from "./collabHttp";
 import { createInviteToken, hashInviteToken, inviteAcceptPath } from "./inviteToken";
 
@@ -114,11 +116,11 @@ async function editSharedList<T>(
 		sharedList: SharedListDocument;
 		readUser: (uid: string) => Promise<UserDocumentData | null>;
 		readActor: (uid: string) => Promise<UserDocumentData>;
-	}) => Promise<{ sharedList: SharedWrite; users: UserDocumentData[]; value: T }>,
+	}) => Promise<{ sharedList: SharedWrite; users: UserDocumentData[]; value: T; actorUid: string }>,
 ): Promise<T> {
 	const db = useAdminFirestore(event);
 	const sharedRef = db.collection(SHARED_LISTS_COLLECTION).doc(sharedListId);
-	return db.runTransaction(async (transaction) => {
+	const outcome = await db.runTransaction(async (transaction) => {
 		const sharedSnap = await transaction.get(sharedRef);
 		const sharedList = sharedSnap.exists ? parseSharedList(sharedSnap.data()) : null;
 		if (!sharedList) {
@@ -143,8 +145,20 @@ async function editSharedList<T>(
 		for (const user of result.users) {
 			transaction.set(db.collection("users").doc(user.uid), serializeUserDocument(user), { merge: true });
 		}
-		return result.value;
+		return {
+			value: result.value,
+			before: sharedList,
+			write: result.sharedList,
+			actorUid: result.actorUid,
+		};
 	});
+	await notifyCollabPush(event, collabPushIntent({
+		sharedListId,
+		actorUid: outcome.actorUid,
+		before: outcome.before,
+		write: outcome.write,
+	}));
+	return outcome.value;
 }
 
 export async function createCollaborativeList(
@@ -201,6 +215,7 @@ export async function renameCollaborativeList(
 			sharedList: next === sharedList ? "unchanged" : next,
 			users,
 			value: toCollaborativeListView(id, next),
+			actorUid: uid,
 		};
 	}));
 }
@@ -219,7 +234,7 @@ export async function deleteCollaborativeList(
 			if (!user) continue;
 			users.push(...changedUser(user, withoutSharedPointer(user.lists, id)));
 		}
-		return { sharedList: "delete", users, value: { deleted: true } };
+		return { sharedList: "delete", users, value: { deleted: true }, actorUid: uid };
 	}));
 }
 
@@ -239,6 +254,7 @@ export async function addCollaborativeItem(
 			sharedList: next === sharedList ? "unchanged" : next,
 			users: actor ? changedUser(actor, actor.lists, movies) : [],
 			value: toCollaborativeListView(id, next),
+			actorUid: uid,
 		};
 	}));
 }
@@ -257,6 +273,7 @@ export async function removeCollaborativeItem(
 			sharedList: next === sharedList ? "unchanged" : next,
 			users: [],
 			value: toCollaborativeListView(id, next),
+			actorUid: uid,
 		};
 	}));
 }
@@ -272,7 +289,7 @@ export async function issueCollaborativeInvite(
 	return guard(async () => {
 		await editSharedList(event, id, async ({ sharedList }) => {
 			const next = issueSharedInvite(sharedList, uid, issued.tokenHash, new Date());
-			return { sharedList: next, users: [], value: undefined };
+			return { sharedList: next, users: [], value: undefined, actorUid: uid };
 		});
 		return { url: `${origin}${inviteAcceptPath(issued.token)}`, sharedListId: id };
 	});
@@ -311,6 +328,7 @@ export async function acceptCollaborativeInvite(
 				sharedList: accepted.document === sharedList ? "unchanged" : accepted.document,
 				users: changedUser(actorDoc, lists),
 				value: { sharedListId, alreadyMember: accepted.alreadyMember },
+				actorUid: uid,
 			};
 		});
 	});
@@ -332,6 +350,7 @@ export async function kickCollaborativeMember(
 			sharedList: next,
 			users: user ? changedUser(user, withoutSharedPointer(user.lists, id)) : [],
 			value: toCollaborativeListView(id, next),
+			actorUid: uid,
 		};
 	}));
 }
@@ -349,6 +368,7 @@ export async function leaveCollaborativeList(
 			sharedList: next,
 			users: changedUser(actor, withoutSharedPointer(actor.lists, id)),
 			value: { left: true as const },
+			actorUid: uid,
 		};
 	}));
 }
@@ -372,6 +392,7 @@ export async function transferCollaborativeOwnership(
 			sharedList: next,
 			users: former ? changedUser(former, withoutSharedPointer(former.lists, id)) : [],
 			value: toCollaborativeListView(id, next),
+			actorUid: uid,
 		};
 	}));
 }
@@ -401,6 +422,7 @@ export async function cloneCollaborativeList(
 			sharedList: "unchanged",
 			users: changedUser(actor, cloned.lists, cloned.movies),
 			value: { listId, name: created?.name ?? cloned.listId, skippedCap: cloned.skippedCap },
+			actorUid: uid,
 		};
 	}));
 }

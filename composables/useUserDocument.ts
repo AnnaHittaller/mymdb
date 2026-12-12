@@ -33,6 +33,8 @@ export type UserDocumentApi = {
 	listsForPicker: ComputedRef<UserList[]>;
 	theme: ComputedRef<string>;
 	locale: ComputedRef<AppLocale>;
+	loaded: ComputedRef<boolean>;
+	collabPushEnabled: ComputedRef<boolean | undefined>;
 	catalogPrefs: ComputedRef<CatalogPrefs>;
 	triggerWarningPrefs: ComputedRef<TriggerWarningPrefs>;
 	moviesInList: (listId: string) => UserMovie[];
@@ -171,6 +173,14 @@ export function provideUserDocument() {
 		locale: computed(() => {
 			version.value;
 			return document.locale();
+		}),
+		loaded: computed(() => {
+			version.value;
+			return document.loaded();
+		}),
+		collabPushEnabled: computed(() => {
+			version.value;
+			return document.collabPushEnabled();
 		}),
 		catalogPrefs: computed(() => {
 			version.value;

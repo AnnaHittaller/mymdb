@@ -96,6 +96,7 @@ Branches on `list.kind === "shared"`:
 - **Narrow screens (`max-width: 499px`):** action buttons use a **two-column grid** and full-width buttons.
 - **Rows:** remove title via collab API; seen toggle uses personal `seenKeys`; bookmark picker uses `ListPickerOverlay` + `ListPickerSharedSync` for other shared lists.
 - **Activity:** `CollabActivityPanel` — last 10 events, collapsible.
+- **Push (planned):** Web Push when other members edit the list; see [`collab-push-notifications.md`](./collab-push-notifications.md).
 
 ### List cards (`components/MovieCollectionCard.vue`)
 
@@ -127,7 +128,7 @@ Shared lists: **`[Shared]`** after the title (accent), title count from shared s
 
 ## i18n and legal
 
-Strings live in `i18n/locales/{en,de,hu}.json` under `lists.collab.*` and related keys. Privacy copy for collaborative data and activity is in `pages/legal.vue` (must stay in sync when collection or processors change).
+Strings live in `i18n/locales/{en,de,hu}.json` under `lists.collab.*` and related keys. Privacy copy for collaborative data and activity is in `pages/legal.vue` (must stay in sync when collection or processors change). Planned collab push adds FCM tokens and Google as a processor — see [`collab-push-notifications.md`](./collab-push-notifications.md).
 
 ## Testing
 

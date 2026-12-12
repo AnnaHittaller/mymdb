@@ -27,14 +27,7 @@ const collabApi = useCollabApi();
 const { notifyListError } = useListCapToast();
 const toast = useToast();
 const sharedListId = computed(() => (props.list.kind === "shared" ? props.list.sharedListId : ""));
-const { view: sharedView, pending: sharedPending, notFound: sharedNotFound } = useSharedList(sharedListId);
-
-watchEffect(() => {
-	if (props.list.kind !== "shared" || sharedPending.value) return;
-	if (sharedNotFound.value) {
-		throw createError({ statusCode: 404, statusMessage: t("lists.listNotFound") });
-	}
-});
+const { view: sharedView } = useSharedList(sharedListId);
 
 const filterMenuControl = { highlightOnHover: true };
 const filterSwitchUi = { base: "cursor-pointer" };
@@ -288,6 +281,7 @@ async function convertToCollaborative() {
 	converting.value = true;
 	try {
 		const view = await collabApi.convertList(props.list.id);
+		markCollabPushPrompt();
 		convertOpen.value = false;
 		await router.replace({
 			path: collaborativeListPath(view.sharedListId),

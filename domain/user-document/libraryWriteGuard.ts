@@ -5,6 +5,7 @@ const METADATA_KEYS = [
 	"email",
 	"theme",
 	"locale",
+	"collabPushEnabled",
 	"catalogPrefs",
 	"triggerWarningPrefs",
 	"schemaVersion",

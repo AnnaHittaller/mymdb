@@ -138,6 +138,9 @@ export function toUserDocument(data: unknown, uid: string): UserDocumentData | n
 		email: typeof record.email === "string" ? record.email : "",
 		theme: typeof record.theme === "string" ? record.theme : "",
 		locale: normalizeAppLocale(record.locale),
+		...(record.collabPushEnabled === true || record.collabPushEnabled === false
+			? { collabPushEnabled: record.collabPushEnabled }
+			: {}),
 		catalogPrefs: record.catalogPrefs
 			? normalizeCatalogPrefs(record.catalogPrefs)
 			: { ...DEFAULT_CATALOG_PREFS },
@@ -168,6 +171,9 @@ export function serializeUserDocument(document: UserDocumentData) {
 		email: migrated.email,
 		theme: migrated.theme,
 		locale: migrated.locale ?? DEFAULT_APP_LOCALE,
+		...(migrated.collabPushEnabled === true || migrated.collabPushEnabled === false
+			? { collabPushEnabled: migrated.collabPushEnabled }
+			: {}),
 		catalogPrefs: migrated.catalogPrefs,
 		triggerWarningPrefs: migrated.triggerWarningPrefs ?? { ...DEFAULT_TRIGGER_WARNING_PREFS },
 		lists: migrated.lists.map(toStoredList),

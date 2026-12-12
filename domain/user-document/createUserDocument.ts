@@ -273,6 +273,11 @@ export function createUserDocument(store: UserDocumentStore) {
 		moviesInList: (listId: string) => moviesInListOf(snapshot?.movies ?? [], listId),
 		theme: () => snapshot?.theme ?? "",
 		locale: () => normalizeAppLocale(snapshot?.locale ?? DEFAULT_APP_LOCALE),
+		loaded: () => snapshot != null,
+		collabPushEnabled: (): boolean | undefined =>
+			snapshot?.collabPushEnabled === true || snapshot?.collabPushEnabled === false
+				? snapshot.collabPushEnabled
+				: undefined,
 		catalogPrefs: () => snapshot?.catalogPrefs ?? { ...DEFAULT_CATALOG_PREFS },
 		triggerWarningPrefs: () =>
 			snapshot?.triggerWarningPrefs ?? { ...DEFAULT_TRIGGER_WARNING_PREFS },

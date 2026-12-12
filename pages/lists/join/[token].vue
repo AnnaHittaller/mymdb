@@ -40,6 +40,7 @@ async function accept() {
 	try {
 		const result = await api.acceptInvite(token.value);
 		sharedListId.value = result.sharedListId;
+		markCollabPushPrompt();
 		await waitForSharedPointer(result.sharedListId);
 		await router.replace(collaborativeListPath(result.sharedListId));
 	} catch (error) {

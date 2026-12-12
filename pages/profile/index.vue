@@ -56,8 +56,11 @@ watch(isOpen, (open) => {
 	}
 });
 
+const { clearDevice } = useCollabPush();
+
 const logout = async () => {
 	if (!auth) return;
+	await clearDevice();
 	await signOut(auth);
 	await navigateTo("/login", { replace: true });
 };
@@ -145,6 +148,10 @@ const deleteCurrentUser = async () => {
 
 			<ProfileSectionCard :title="$t('profile.languagePreferences')" class="min-w-0">
 				<ProfileLanguagePrefs />
+			</ProfileSectionCard>
+
+			<ProfileSectionCard :title="$t('profile.notifications')" class="min-w-0">
+				<ProfileCollabPush />
 			</ProfileSectionCard>
 
 			<ProfileSectionCard :title="$t('profile.triggerWarnings')" class="min-w-0">

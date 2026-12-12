@@ -10,6 +10,11 @@ export type UserDocumentData = {
 	email: string;
 	theme: string;
 	locale?: string;
+	/**
+	 * Absent: never asked (do not send, may prompt).
+	 * false: declined. true: send collaborative-list pushes.
+	 */
+	collabPushEnabled?: boolean;
 	catalogPrefs: CatalogPrefs;
 	triggerWarningPrefs?: TriggerWarningPrefs;
 	lists: UserList[];
