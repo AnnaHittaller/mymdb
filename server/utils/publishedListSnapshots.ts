@@ -1,4 +1,4 @@
-import type { DocumentData } from "firebase-admin/firestore";
+import { Timestamp, type DocumentData } from "firebase-admin/firestore";
 import type { H3Event } from "h3";
 import type { SystemListId } from "../../types/list";
 import { toUserDocument } from "../../domain/user-document/vueFireStore";
@@ -9,6 +9,11 @@ import {
 } from "../../domain/share/buildPublishedListSnapshot";
 import { SHARED_LISTS_COLLECTION } from "../../types/collab";
 import { ShareListCapError, ShareListNotFoundError } from "../../domain/share/errors";
+import {
+	isShareSnapshotExpired,
+	parseStoredExpireAtMillis,
+	publishedListExpireAtMillis,
+} from "../../domain/share/publishedListExpiry";
 import {
 	PUBLISHED_LISTS_COLLECTION,
 	type PublicPublishedListSnapshot,
@@ -128,7 +133,8 @@ export async function publishListSnapshot(
 		throw error;
 	}
 	const db = useAdminFirestore(event);
-	await db.collection(PUBLISHED_LISTS_COLLECTION).doc(shareId).create(snapshot);
+	const expireAt = Timestamp.fromMillis(publishedListExpireAtMillis());
+	await db.collection(PUBLISHED_LISTS_COLLECTION).doc(shareId).create({ ...snapshot, expireAt });
 	const url = `${origin.replace(/\/$/, "")}/s/${shareId}`;
 	return { shareId, url };
 }
@@ -142,7 +148,16 @@ export async function readPublicListSnapshot(
 	if (!snapshot.exists) {
 		return null;
 	}
-	const parsed = parseStoredSnapshot(snapshot.data() ?? {}, shareId);
+	const raw = snapshot.data() ?? {};
+	const expireAtMs = parseStoredExpireAtMillis((raw as Record<string, unknown>).expireAt);
+	if (expireAtMs === null) {
+		return null;
+	}
+	if (isShareSnapshotExpired(expireAtMs)) {
+		void snapshot.ref.delete().catch(() => {});
+		return null;
+	}
+	const parsed = parseStoredSnapshot(raw, shareId);
 	if (!parsed) {
 		return null;
 	}
