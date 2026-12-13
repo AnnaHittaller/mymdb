@@ -1,3 +1,5 @@
+import { publicAppOrigin } from "../../utils/publicAppOrigin";
+
 type PublishBody = {
 	listId?: string;
 };
@@ -9,6 +11,6 @@ export default defineEventHandler(async (event) => {
 	if (!listId) {
 		throw createError({ statusCode: 400, message: "Missing listId." });
 	}
-	const origin = getRequestURL(event).origin;
+	const origin = publicAppOrigin(event);
 	return publishListSnapshot(uid, listId, origin, event);
 });

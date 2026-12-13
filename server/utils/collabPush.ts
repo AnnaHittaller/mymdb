@@ -1,5 +1,4 @@
 import type { H3Event } from "h3";
-import { getRequestURL } from "h3";
 import { getMessaging, type MulticastMessage } from "firebase-admin/messaging";
 import type { CollabPushIntent } from "../../domain/collab/pushIntent";
 import { collabPushBody, collabPushPath, collabPushTitle } from "../../domain/collab/pushIntent";
@@ -10,6 +9,7 @@ import { getFirebaseAdminApp } from "./firebaseAdminApp";
 import { useAdminFirestore } from "./adminFirestore";
 import { collabPushTranslate } from "./collabPushI18n";
 import { deleteFcmTokenHash, listFcmTokens } from "./fcmTokens";
+import { publicAppOrigin } from "./publicAppOrigin";
 import { fetchTmdbMovie } from "./tmdbMovie";
 import { fetchTmdbTv } from "./tmdbTv";
 
@@ -64,7 +64,7 @@ export async function notifyCollabPush(event: H3Event, intent: CollabPushIntent 
 	if (!intent) return;
 	try {
 		const db = useAdminFirestore(event);
-		const origin = getRequestURL(event).origin.replace(/\/$/, "");
+		const origin = publicAppOrigin(event);
 		const titlesByLocale = new Map<AppLocale, Promise<Record<string, string>>>();
 		const outbound: Outbound[] = [];
 		let skippedDisabled = 0;
@@ -132,6 +132,14 @@ export async function notifyCollabPush(event: H3Event, intent: CollabPushIntent 
 					path: sample.path,
 				},
 				webpush: {
+					notification: {
+						title,
+						body: sample.body,
+						icon: `${origin}/pwa-192x192.png`,
+						badge: `${origin}/pwa-192x192.png`,
+						tag: `collab:${intent.sharedListId}`,
+						renotify: true,
+					},
 					fcmOptions: { link },
 					headers: { Urgency: "high", TTL: "86400" },
 				},

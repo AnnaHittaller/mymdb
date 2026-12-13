@@ -1,5 +1,4 @@
 import type { H3Event } from "h3";
-import { getRequestURL } from "h3";
 import { convertCustomListToShared } from "../../domain/collab/convertCustomList";
 import { cloneList } from "../../domain/collab/cloneList";
 import {
@@ -40,6 +39,7 @@ import { useAdminFirestore } from "./adminFirestore";
 import { notifyCollabPush } from "./collabPush";
 import { rethrowCollabError } from "./collabHttp";
 import { createInviteToken, hashInviteToken, inviteAcceptPath } from "./inviteToken";
+import { publicAppOrigin } from "./publicAppOrigin";
 
 type SharedWrite = SharedListDocument | "delete" | "unchanged";
 
@@ -285,7 +285,7 @@ export async function issueCollaborativeInvite(
 ): Promise<{ url: string; sharedListId: string }> {
 	const id = requireSharedListId(sharedListId);
 	const issued = createInviteToken();
-	const origin = getRequestURL(event).origin.replace(/\/$/, "");
+	const origin = publicAppOrigin(event);
 	return guard(async () => {
 		await editSharedList(event, id, async ({ sharedList }) => {
 			const next = issueSharedInvite(sharedList, uid, issued.tokenHash, new Date());

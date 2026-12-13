@@ -1,6 +1,7 @@
 import { getToken, isSupported, onMessage, type MessagePayload, type Messaging } from "firebase/messaging";
 import { useCurrentUser, useFirebaseApp } from "vuefire";
 import { offlineWriteToastCopy } from "~/composables/useOfflineReady";
+import { isFirebaseHostingHost } from "~/utils/publicAppOrigin";
 
 const DEVICE_KEY = "mymdb_collab_push_device";
 const PROMPT_KEY = "mymdb_collab_push_prompt";
@@ -66,7 +67,12 @@ export function useCollabPush() {
 		return getMessaging(firebaseApp);
 	}
 
+	function onFirebaseHostingOrigin(): boolean {
+		return import.meta.client && isFirebaseHostingHost(location.hostname);
+	}
+
 	async function currentToken(): Promise<string | null> {
+		if (onFirebaseHostingOrigin()) return null;
 		const client = await messaging();
 		if (!client || typeof Notification === "undefined" || Notification.permission !== "granted") return null;
 		const registration = await withTimeout(navigator.serviceWorker.ready, 25_000);
@@ -109,6 +115,10 @@ export function useCollabPush() {
 
 	async function enableAccount() {
 		if (busy.value || guardOffline()) return;
+		if (onFirebaseHostingOrigin()) {
+			toast.add({ title: t("profile.notificationsUnavailable"), color: "error" });
+			return;
+		}
 		busy.value = true;
 		try {
 			const client = await messaging();
@@ -209,6 +219,7 @@ export function useCollabPush() {
 
 	function maybeNudge() {
 		if (nudged || !import.meta.client || !vapidKey || !messagingReady.value || !userDocument.loaded.value) return;
+		if (onFirebaseHostingOrigin()) return;
 		if (userDocument.collabPushEnabled.value !== true || deviceRegistered.value) return;
 		if (permission.value === "denied") return;
 		if (sessionStorage.getItem(NUDGE_KEY) === "1") return;
