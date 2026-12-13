@@ -68,32 +68,45 @@ function collabNotice(raw: unknown): { title: string; body: string; listId: stri
 	};
 }
 
-async function showCollabNotice(raw: unknown): Promise<void> {
-	const { title, body, listId, path } = collabNotice(raw);
-	await worker.registration.showNotification(title, {
-		body: body || undefined,
-		tag: listId ? `collab:${listId}` : "collab",
+function readPushPayload(event: PushEvent): unknown {
+	if (!event.data) return undefined;
+	try {
+		return event.data.json();
+	} catch {
+		return undefined;
+	}
+}
+
+async function showCollabNotice(notice: { title: string; body: string; listId: string; path: string }): Promise<void> {
+	await worker.registration.showNotification(notice.title, {
+		body: notice.body || undefined,
+		tag: notice.listId ? `collab:${notice.listId}` : "collab",
 		icon: `${worker.location.origin}/pwa-192x192.png`,
-		data: { path, sharedListId: listId },
+		renotify: true,
+		data: { path: notice.path, sharedListId: notice.listId },
 	});
 }
 
-// Chrome shows "This site has been updated in the background" if a push is
-// received and no notification is shown during this event's waitUntil.
+async function notifyOpenClients(notice: { title: string; body: string; listId: string; path: string }): Promise<void> {
+	const clients = await worker.clients.matchAll({ type: "window", includeUncontrolled: true });
+	await Promise.all(clients.map((client) => client.postMessage({
+		messageType: "collab-push",
+		title: notice.title,
+		body: notice.body,
+		sharedListId: notice.listId,
+		path: notice.path,
+	})));
+}
+
+// Chrome shows "This site has been updated in the background" unless
+// showNotification is tied to this event's waitUntil. Parse JSON
+// synchronously — awaiting event.data.text() can miss that window.
 worker.addEventListener("push", (event) => {
-	event.waitUntil((async () => {
-		let raw: unknown;
-		try {
-			raw = event.data ? event.data.json() : undefined;
-		} catch {
-			try {
-				raw = event.data ? JSON.parse(event.data.text()) : undefined;
-			} catch {
-				raw = undefined;
-			}
-		}
-		await showCollabNotice(raw);
-	})());
+	const notice = collabNotice(readPushPayload(event));
+	event.waitUntil(Promise.all([
+		showCollabNotice(notice),
+		notifyOpenClients(notice),
+	]));
 });
 
 // Move an already-open window to the list; otherwise open one.

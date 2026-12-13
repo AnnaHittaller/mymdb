@@ -285,7 +285,21 @@ export function useCollabPush() {
 		if (swClickListening || !navigator.serviceWorker) return;
 		swClickListening = true;
 		navigator.serviceWorker.addEventListener("message", (event) => {
-			const data = event.data as { messageType?: string; data?: { path?: string }; path?: string } | null;
+			const data = event.data as {
+				messageType?: string;
+				title?: string;
+				body?: string;
+				sharedListId?: string;
+				data?: { path?: string };
+				path?: string;
+			} | null;
+			if (data?.messageType === "collab-push") {
+				showForegroundToast({
+					notification: { title: data.title, body: data.body },
+					data: { sharedListId: data.sharedListId, path: data.path },
+				} as MessagePayload);
+				return;
+			}
 			if (data?.messageType !== "notification-clicked") return;
 			const path = safePath(data.data?.path ?? data.path);
 			if (path) void navigateTo(path);
