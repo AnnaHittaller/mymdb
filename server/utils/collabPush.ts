@@ -120,7 +120,6 @@ export async function notifyCollabPush(event: H3Event, intent: CollabPushIntent 
 		for (const group of groups.values()) {
 			const sample = group[0];
 			if (!sample) continue;
-			const link = `${origin}${sample.path}`;
 			const payload: MulticastMessage = {
 				tokens: group.map((entry) => entry.token),
 				data: {
@@ -138,9 +137,7 @@ export async function notifyCollabPush(event: H3Event, intent: CollabPushIntent 
 						icon: `${origin}/pwa-192x192.png`,
 						badge: `${origin}/pwa-192x192.png`,
 						tag: `collab:${intent.sharedListId}`,
-						renotify: true,
 					},
-					fcmOptions: { link },
 					headers: { Urgency: "high", TTL: "86400" },
 				},
 			};

@@ -7,31 +7,23 @@ const {
 	enableAccount: enablePush,
 	declinePrompt: declinePush,
 } = useCollabPush();
-const { $pwa } = useNuxtApp();
+const { surface, promptInstall } = usePwaInstall();
 const { isTouchMode } = useTouchMode();
 
-onMounted(() => {
-	const pwa = $pwa;
-	if (!pwa) return;
-
-	watch(
-		() => isTouchMode.value && pwa.showInstallPrompt && !pwa.isPWAInstalled,
-		(shouldOpen) => {
-			if (shouldOpen) {
-				open.value = true;
-			}
-		},
-		{ immediate: true },
-	);
-});
+watch(
+	() => isTouchMode.value && surface.value === "prompt",
+	(shouldOpen) => {
+		if (shouldOpen) open.value = true;
+	},
+	{ immediate: true },
+);
 
 async function install() {
-	await $pwa?.install();
+	await promptInstall();
 	open.value = false;
 }
 
 function dismiss() {
-	$pwa?.cancelInstall();
 	open.value = false;
 }
 </script>

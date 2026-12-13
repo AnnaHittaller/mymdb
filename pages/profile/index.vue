@@ -25,11 +25,10 @@ const errorMessage = ref<string | undefined>();
 const hasPasswordProvider = computed(() => (user.value ? accountNeedsPassword(user.value) : false));
 const needsPassword = hasPasswordProvider;
 
-const { $pwa } = useNuxtApp();
-const showPwaInstall = computed(() => ($pwa ? !$pwa.isPWAInstalled : false));
+const { surface, ios: iosInstall, promptInstall } = usePwaInstall();
 
 async function installPwa() {
-	await $pwa?.install();
+	await promptInstall();
 }
 
 watch(
@@ -133,17 +132,21 @@ const deleteCurrentUser = async () => {
 				</ProfileSectionCard>
 			</div>
 
-			<ProfileSectionCard v-if="showPwaInstall" :title="$t('profile.installApp')" class="min-w-0">
+			<ProfileSectionCard v-if="surface !== 'hidden'" :title="$t('profile.installApp')" class="min-w-0">
 				<p class="mb-4 text-lg text-fg-muted">
 					{{ $t('profile.installHint') }}
 				</p>
 				<UButton
+					v-if="surface === 'prompt'"
 					:label="$t('profile.install')"
 					icon="i-heroicons-arrow-down-tray"
 					variant="outline"
 					size="lg"
 					class="w-fit"
 					@click="installPwa" />
+				<p v-else class="text-base text-fg-muted">
+					{{ iosInstall ? $t('profile.installGuideIos') : $t('profile.installGuideOther') }}
+				</p>
 			</ProfileSectionCard>
 
 			<ProfileSectionCard :title="$t('profile.languagePreferences')" class="min-w-0">

@@ -322,6 +322,8 @@
     "googlePasswordHint": "Google-fiókkal jelentkeztél be, ezért itt nem módosíthatod a jelszavadat.",
     "installApp": "Alkalmazás telepítése",
     "installHint": "Add hozzá a MyMDb-t a kezdőképernyődhöz, hogy gyorsabban elérhesd.",
+    "installGuideIos": "iPhone-on vagy iPaden koppints a Megosztás gombra, majd a Főképernyőhöz adásra.",
+    "installGuideOther": "A böngésző menüjében válaszd az Alkalmazás telepítése vagy a Kezdőképernyőhöz adás lehetőséget.",
     "install": "Telepítés",
     "notNow": "Most nem",
     "recommendations": "Ajánlások",

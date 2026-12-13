@@ -26,14 +26,14 @@ function readPushPayload(event: PushEvent): unknown {
 }
 
 function noticeOptions(notice: CollabPushNotice): NotificationOptions {
-	return {
-		body: notice.body || undefined,
+	const options: NotificationOptions = {
 		tag: notice.listId ? `collab:${notice.listId}` : "collab",
 		icon: `${worker.location.origin}/pwa-192x192.png`,
 		badge: `${worker.location.origin}/pwa-192x192.png`,
-		renotify: true,
 		data: { path: notice.path, sharedListId: notice.listId },
 	};
+	if (notice.body) options.body = notice.body;
+	return options;
 }
 
 async function notifyOpenClients(notice: CollabPushNotice): Promise<void> {
@@ -47,14 +47,16 @@ async function notifyOpenClients(notice: CollabPushNotice): Promise<void> {
 	})));
 }
 
-// Register push before Workbox setup. Chrome shows "This site has been
-// updated in the background" unless showNotification is tied to waitUntil
-// without waiting on clients.matchAll. Parse JSON synchronously.
+// Chrome shows "This site has been updated in the background" when a push
+// settles without showNotification. FCM webpush.fcmOptions.link without a
+// display payload is that path — send data + webpush.notification only, and
+// keep this waitUntil on showNotification alone.
 worker.addEventListener("push", (event) => {
 	const notice = collabPushNotice(readPushPayload(event));
-	const displayed = worker.registration.showNotification(notice.title, noticeOptions(notice));
-	event.waitUntil(displayed);
-	event.waitUntil(notifyOpenClients(notice).catch(() => undefined));
+	event.waitUntil(
+		worker.registration.showNotification(notice.title, noticeOptions(notice))
+			.then(() => notifyOpenClients(notice).catch(() => undefined)),
+	);
 });
 
 worker.addEventListener("notificationclick", (event) => {

@@ -322,6 +322,8 @@
     "googlePasswordHint": "Mit Google angemeldet — Passwort kann hier nicht geändert werden.",
     "installApp": "App installieren",
     "installHint": "Füge MyMDb dem Startbildschirm hinzu für schnellen Zugriff.",
+    "installGuideIos": "Auf iPhone oder iPad tippe auf Teilen und dann auf Zum Home-Bildschirm.",
+    "installGuideOther": "Im Menü deines Browsers wähle App installieren oder Zum Startbildschirm hinzufügen.",
     "install": "Installieren",
     "notNow": "Nicht jetzt",
     "recommendations": "Empfehlungen",

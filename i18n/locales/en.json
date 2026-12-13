@@ -322,6 +322,8 @@
     "googlePasswordHint": "Signed in with Google — password can't be changed here.",
     "installApp": "Install app",
     "installHint": "Add MyMDb to your home screen for quick access.",
+    "installGuideIos": "On iPhone or iPad, tap Share, then Add to Home Screen.",
+    "installGuideOther": "In your browser menu, choose Install app or Add to Home screen.",
     "install": "Install",
     "notNow": "Not now",
     "recommendations": "Recommendations",
