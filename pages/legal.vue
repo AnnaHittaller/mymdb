@@ -80,6 +80,7 @@ const sections = computed(() => [
 				<li>{{ $t('legal.privacyStoresSession') }}</li>
 				<li>{{ $t('legal.privacyStoresOffline') }}</li>
 				<li>{{ $t('legal.privacyStoresPush') }}</li>
+				<li>{{ $t('legal.privacyStoresPushDebug') }}</li>
 			</ul>
 			<p>{{ $t('legal.privacyPasswords') }}</p>
 			<p>{{ $t('legal.privacyTmdb') }}</p>

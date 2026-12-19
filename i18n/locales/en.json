@@ -586,6 +586,7 @@
     "privacyStoresSession": "A sign-in session cookie (__session), so a refresh keeps you signed in.",
     "privacyStoresOffline": "A copy of your lists on this device after you have used the app online while signed in, so you can view those lists offline in the installed app or browser.",
     "privacyStoresPush": "If you turn on notifications for collaborative lists: a token for this browser, and whether notifications are on. Turning them off keeps the token until it stops working, you sign out, or you disable this device.",
+    "privacyStoresPushDebug": "If you open the hidden notification debug page, this browser keeps the last few push payloads, including list name and activity text, until you clear that log on the page.",
     "privacyPasswords": "Passwords are handled by Firebase Authentication and are not stored in MyMDb's own database. The app does not run advertising or a separate analytics product.",
     "privacyTmdb": "Browsing loads poster images from TMDB (image.tmdb.org). That request includes your IP address because the image is shown in your browser. Opening a trailer is separate: the YouTube or Vimeo player loads only after you allow embedded video. Until then, no trailer iframe is requested.",
     "privacyRetention": "The app host may keep short-lived server logs, which can include an IP address, to operate and protect the site. Account data stays until you delete the profile. The embedded-video choice is kept for 180 days, then you are asked again.",

@@ -4,6 +4,11 @@ import { cleanupOutdatedCaches, precacheAndRoute } from "@vite-pwa/workbox-swkit
 import { registerRoute } from "@vite-pwa/workbox-swkit/routing";
 import { CacheFirst, NetworkOnly } from "@vite-pwa/workbox-swkit/strategies";
 import { collabPushNotice, type CollabPushNotice } from "../domain/collab/collabPushPayload";
+import {
+	PUSH_DEBUG_WORKER_MARK,
+	parsePushPayloadText,
+	savePushDebugEvent,
+} from "../domain/collab/pushDebugLog";
 
 const worker = self as unknown as ServiceWorkerGlobalScope & {
 	__WB_MANIFEST: Array<string | { url: string; revision: string | null }>;
@@ -16,12 +21,21 @@ function pushPath(notification: Notification): string {
 	return "";
 }
 
-function readPushPayload(event: PushEvent): unknown {
-	if (!event.data) return undefined;
+function readPushPayload(event: PushEvent): { hadData: boolean; rawText: string; json: unknown; parseError: string } {
+	if (!event.data) {
+		return { hadData: false, rawText: "", json: undefined, parseError: "" };
+	}
 	try {
-		return event.data.json();
-	} catch {
-		return undefined;
+		const rawText = event.data.text();
+		const parsed = parsePushPayloadText(rawText);
+		return { hadData: true, rawText, json: parsed.json, parseError: parsed.parseError };
+	} catch (error) {
+		return {
+			hadData: true,
+			rawText: "",
+			json: undefined,
+			parseError: error instanceof Error ? error.message : "push data read failed",
+		};
 	}
 }
 
@@ -51,12 +65,41 @@ async function notifyOpenClients(notice: CollabPushNotice): Promise<void> {
 // settles without showNotification. FCM webpush.fcmOptions.link without a
 // display payload is that path — send data + webpush.notification only, and
 // keep this waitUntil on showNotification alone.
+worker.addEventListener("message", (event) => {
+	if (event.data !== "mymdb-push-debug-ping") return;
+	event.source?.postMessage({
+		messageType: "mymdb-push-debug-pong",
+		mark: PUSH_DEBUG_WORKER_MARK,
+		script: worker.location.href,
+	});
+});
+
 worker.addEventListener("push", (event) => {
-	const notice = collabPushNotice(readPushPayload(event));
-	event.waitUntil(
-		worker.registration.showNotification(notice.title, noticeOptions(notice))
-			.then(() => notifyOpenClients(notice).catch(() => undefined)),
-	);
+	const payload = readPushPayload(event);
+	const notice = collabPushNotice(payload.json);
+	event.waitUntil((async () => {
+		let showOk = false;
+		let showError = "";
+		try {
+			await worker.registration.showNotification(notice.title, noticeOptions(notice));
+			showOk = true;
+			await notifyOpenClients(notice).catch(() => undefined);
+		} catch (error) {
+			showError = error instanceof Error ? error.message : "showNotification failed";
+			throw error;
+		} finally {
+			await savePushDebugEvent({
+				at: new Date().toISOString(),
+				hadData: payload.hadData,
+				rawText: payload.rawText.slice(0, 8_000),
+				parseError: payload.parseError,
+				noticeTitle: notice.title,
+				noticeBody: notice.body,
+				showOk,
+				showError,
+			}).catch(() => undefined);
+		}
+	})());
 });
 
 worker.addEventListener("notificationclick", (event) => {
