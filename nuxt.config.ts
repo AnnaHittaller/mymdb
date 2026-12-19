@@ -73,8 +73,20 @@ export default defineNuxtConfig({
     head: {
       style: [
         {
-          key: 'shell-bg',
-          innerHTML: 'html,body{background-color:#101010;color:#fafafa}',
+          // In HTML so chrome geometry cannot wait on /_nuxt/*.css.
+          key: 'app-shell',
+          innerHTML: [
+            'html,body{background-color:#101010;color:#fafafa}',
+            '.mymdb-root{display:block;width:100%;min-width:0}',
+            '.mymdb-shell{display:grid;width:100%;min-width:0;grid-template-columns:minmax(0,1fr);grid-template-areas:"main";align-items:start}',
+            '.mymdb-main{grid-area:main;position:relative;min-width:0;max-width:100%;padding:0 0 3.5rem}',
+            '.mymdb-nav{grid-area:main;position:fixed;bottom:0;left:0;z-index:20;width:100%}',
+            '@media (min-width:640px){',
+            '.mymdb-shell{grid-template-columns:auto minmax(0,1fr);grid-template-areas:"nav main"}',
+            '.mymdb-main{padding-bottom:0}',
+            '.mymdb-nav{grid-area:nav;position:sticky;top:0;align-self:start;height:100dvh;width:auto}',
+            '}',
+          ].join(''),
         },
       ],
       link: [
@@ -98,7 +110,6 @@ export default defineNuxtConfig({
   modules: [
     '@nuxt/eslint',
     '@nuxt/ui',
-    '@formkit/auto-animate/nuxt',
     'nuxt-vuefire',
     'nuxt-simple-cookie-consent',
     '@vite-pwa/nuxt',
@@ -148,9 +159,9 @@ export default defineNuxtConfig({
     preference: 'dark',
     fallback: 'dark',
     classSuffix: '',
-    // Dark-only app: avoid stale localStorage `system`/`light` breaking Nuxt UI on mobile.
+    // Dark-only app: a dedicated key plus plugins/color-mode-dark.client.ts
+    // so a leftover `system`/`light` value cannot restyle the shell.
     storageKey: 'mymdb-color-mode',
-    persistOnLoad: false,
   },
 
   icon: {

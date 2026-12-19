@@ -9,7 +9,7 @@ const navLinkActiveClass = 'nav-item-active'
 
 <template>
 	<aside
-		class="flex shrink-0 items-center bg-surface-overlay px-4 py-4 shadow-surface-overlay sm:sticky sm:top-0 sm:h-dvh sm:flex-col sm:items-stretch sm:self-start sm:px-2">
+		class="flex shrink-0 items-center bg-surface-overlay px-4 py-4 shadow-surface-overlay sm:flex-col sm:items-stretch sm:px-2">
 		<nav
 			class="flex h-full w-full items-center justify-around sm:flex-col sm:items-center sm:justify-start sm:gap-6">
 			<Logo class="m-0 flex max-sm:hidden" />

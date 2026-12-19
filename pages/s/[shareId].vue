@@ -4,10 +4,6 @@ import { formatReleaseDate } from "~/utils/formatReleaseDate";
 import { defaultMediaType } from "~/utils/catalogKey";
 import { sharedListOgImage } from "~/utils/catalogSeoMeta";
 
-definePageMeta({
-	layout: "default",
-});
-
 const route = useRoute();
 const user = useCurrentUser();
 const { t } = useI18n();

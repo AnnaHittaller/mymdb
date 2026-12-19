@@ -49,7 +49,7 @@ useHead({
         :locale="uiLocale"
         :scroll-body="false"
         :toaster="null">
-        <div class="contents">
+        <div class="mymdb-root">
             <NuxtLayout>
                 <NuxtPage />
             </NuxtLayout>

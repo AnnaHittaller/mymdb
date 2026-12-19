@@ -3,10 +3,6 @@ import { useCurrentUser } from "vuefire"
 import type { TrendingItem } from "~/types/catalog"
 import { fetchUpcomingCatalogPage } from "~/composables/useUpcomingCatalog"
 
-definePageMeta({
-	layout: "default",
-})
-
 const user = useCurrentUser()
 const { locale } = useI18n()
 const { catalogPrefs } = useUserDocument()

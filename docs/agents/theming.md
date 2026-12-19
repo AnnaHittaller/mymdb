@@ -22,8 +22,7 @@ The app runs in dark mode only (`colorMode.preference: 'dark'` in `nuxt.config.t
 | Mobile top bar | `AppSearchToolbar`: Logo + profile `UAvatar` (`size-10`, `border-primary`, `text-primary` fallback, `group-hover:bg-primary/10`) |
 | Sidebar profile (desktop) | `nav-item` + `i-heroicons-user-circle` above Legal (`max-sm:hidden`; toolbar owns mobile profile) |
 | Desktop top spacing | `AppSearchToolbar` padding only (`sm:pt-2` / `sm:pb-3`); row content `sm:hidden` |
-| Main content width | `min-w-0 max-w-full flex-grow` on `main` (fills the row beside the sidebar), mobile `max-sm:pb-14` |
-| Mobile nav position | `nav-sticky-mobile` on `NavBar` |
+| App shell geometry | Inline `app-shell` CSS in `nuxt.config.ts` (`.mymdb-shell` / `.mymdb-main` / `.mymdb-nav`). One `layouts/default.vue` for guests and signed-in users. Do not place chrome layout in the Tailwind chunk. |
 
 See THEME MAP in `tailwind.css` for the complete list (elevated surfaces, borders, poster placeholder, overlays, etc.).
 

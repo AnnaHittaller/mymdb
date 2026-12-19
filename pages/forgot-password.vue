@@ -29,7 +29,6 @@ import { forgotPasswordSchema, type ForgotPasswordSchema } from '../schemas/sche
 import { sendPasswordResetEmail } from 'firebase/auth';
 
 definePageMeta({
-    layout: "not-logged-in",
     middleware: "already-logged-in"
 })
 

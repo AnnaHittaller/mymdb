@@ -2,10 +2,6 @@
 import type { TrendingItem } from "~/types/catalog";
 import { fetchTrendingCatalogPage } from "~/composables/useTrendingCatalog";
 
-definePageMeta({
-	layout: "default",
-});
-
 const { locale } = useI18n();
 const page = ref(1);
 const items = ref<TrendingItem[]>([]);

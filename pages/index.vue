@@ -3,10 +3,6 @@ import { useCurrentUser } from 'vuefire';
 import { useUpcomingCatalog } from '~/composables/useUpcomingCatalog';
 import { HOME_FEATURED_LIST_COUNT } from '~/domain/user-document/listConstants';
 
-definePageMeta({
-    layout: "default",
-})
-
 const { t } = useI18n()
 const user = useCurrentUser()
 const ready = useAfterHydration()
@@ -36,7 +32,7 @@ const { data: upcomingItems, pending: upcomingPending } = useUpcomingCatalog(upc
                 <UButton to="/register" :label="$t('auth.register')" variant="outline" class="text-lg" />
             </div>
         </div>
-        <div class="pb-8">
+        <div class="max-md:pb-8">
             <Heading class="pt-4">{{ $t('home.recommendations') }}</Heading>
             <div
                 class="flex flex-col gap-3 md:grid md:grid-cols-2 md:gap-4 trending:grid-cols-3 4xl:items-start">

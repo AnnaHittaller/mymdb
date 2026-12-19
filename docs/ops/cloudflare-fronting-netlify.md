@@ -141,4 +141,5 @@ Set DNS back to Netlify-only nameservers or grey-cloud records (DNS only, no pro
 
 - Unknown-path guard must allow **`/_i18n/`**, **`/_nuxt`**, not only page routes.
 - Caching `/` via Page Rules only on Free (no cookie bypass) risks signed-in users seeing the anonymous shell — use **Cache Rules** with `http.cookie contains "__session"` bypass instead.
+- Do **not** Cache Everything `/login*` or `/register*` with a long browser TTL. Stale HTML can point at old `/_nuxt/*.css` hashes and break the shell after sign-in. Cache hashed assets; keep documents short-lived or bypass.
 - A stuck PWA / service worker can loop **`POST /api/__session`** from a real IP without you actively browsing — clear site data if invocations spike again.

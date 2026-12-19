@@ -74,7 +74,6 @@ import { useGoogleLinkPasswordPrompt } from '~/composables/useGoogleLinkPassword
 import { useSignInLocalePrompt } from '~/composables/useSignInLocalePrompt';
 
 definePageMeta({
-    layout: "not-logged-in",
     middleware: "already-logged-in"
 })
 

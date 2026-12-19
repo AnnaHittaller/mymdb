@@ -12,7 +12,6 @@ import type { RelatedCard } from "~/types/catalog";
 import { getPayloadDuringHydration } from "~/utils/trendingCache";
 
 definePageMeta({
-    layout: "default",
     middleware: "auth",
 })
 
