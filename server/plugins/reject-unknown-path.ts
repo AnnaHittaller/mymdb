@@ -22,7 +22,9 @@ export default defineNitroPlugin((nitroApp) => {
 		const pathname = getRequestURL(event).pathname;
 
 		if (!getCookie(event, "__session") && isAuthOnlyPath(pathname)) {
-			return sendRedirect(event, "/login", 302);
+			const url = getRequestURL(event);
+			const redirect = encodeURIComponent(`${url.pathname}${url.search}`);
+			return sendRedirect(event, `/login?redirect=${redirect}`, 302);
 		}
 
 		if (

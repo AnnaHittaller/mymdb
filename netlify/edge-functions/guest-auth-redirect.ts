@@ -15,14 +15,16 @@ export default async function guestAuthRedirect(
 	request: Request,
 	context: { next: () => Promise<Response> },
 ) {
-	const { pathname } = new URL(request.url);
-	if (!isAuthOnlyPath(pathname)) {
+	const incoming = new URL(request.url);
+	if (!isAuthOnlyPath(incoming.pathname)) {
 		return context.next();
 	}
 	if (hasSessionCookie(request.headers.get("cookie"))) {
 		return context.next();
 	}
-	return Response.redirect(new URL("/login", request.url), 302);
+	const login = new URL("/login", request.url);
+	login.searchParams.set("redirect", `${incoming.pathname}${incoming.search}`);
+	return Response.redirect(login, 302);
 }
 
 export const config = {
