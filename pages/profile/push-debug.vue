@@ -162,6 +162,7 @@ onMounted(() => {
 
 <template>
 	<div class="min-w-0 max-w-full space-y-6">
+		<StackBackButton />
 		<Heading>Push debug</Heading>
 		<p class="text-lg text-fg-muted">
 			Hidden page for checking why a collaborative-list notification shows Chrome's generic update text.

@@ -7,6 +7,10 @@ describe("stackBackConfigForName", () => {
 		expect(stackBackConfigForName("show-id")?.fallback).toBe("/browse");
 	});
 
+	it("returns profile fallback for the push debug page", () => {
+		expect(stackBackConfigForName("profile-push-debug")?.fallback).toBe("/profile");
+	});
+
 	it("returns null for non-stack routes", () => {
 		expect(stackBackConfigForName("browse")).toBeNull();
 		expect(stackBackConfigForName("index")).toBeNull();
