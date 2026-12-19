@@ -54,6 +54,9 @@ export type CatalogUpdate = {
 	rating: number;
 	poster: string;
 	genres: string[];
+	releaseYear?: number | null;
+	lastAirYear?: number | null;
+	status?: string | null;
 };
 
 export type ToggleMoviePayload = {

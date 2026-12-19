@@ -10,10 +10,17 @@ export interface CatalogCard {
 	genres: string[];
 	rating: number;
 	releaseYear: number | null;
+	/** TV only: year of last aired episode (from TMDB `last_air_date`). */
+	lastAirYear?: number | null;
+	/** TV only: TMDB series status (e.g. Ended, Returning Series). */
+	status?: string | null;
 }
 
 /** Detail-page “You may also like” row (API recommendations). */
-export type RelatedCard = Pick<CatalogCard, "id" | "mediaType" | "title" | "poster" | "rating" | "genres">;
+export type RelatedCard = Pick<
+	CatalogCard,
+	"id" | "mediaType" | "title" | "poster" | "rating" | "genres" | "releaseYear" | "lastAirYear" | "status"
+>;
 
 export type BrowseMode = "search" | "discover";
 

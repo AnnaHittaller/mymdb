@@ -7,6 +7,10 @@ import { catalogDetailPath } from "~/utils/catalogPath";
 import { formatMovieRating } from "~/utils/formatMovieRating";
 import { togglePayloadFromCatalog } from "~/utils/catalogMoviePayload";
 import { localizeTmdbGenreNames } from "~/domain/locale/tmdbGenreLabels";
+import {
+	formatCatalogYearLabel,
+	type CatalogYearInput,
+} from "~/utils/formatCatalogYearLabel";
 
 type MovieCardMovie = {
 	id: number | string;
@@ -17,6 +21,13 @@ type MovieCardMovie = {
 	rating?: number;
 	vote_average?: number;
 	genres?: string[] | { name: string }[];
+	releaseYear?: number | null;
+	releaseDate?: string | null;
+	release_date?: string | null;
+	first_air_date?: string | null;
+	lastAirYear?: number | null;
+	last_air_date?: string | null;
+	status?: string | null;
 };
 
 function genreNamesFrom(movie: MovieCardMovie): string[] {
@@ -27,6 +38,41 @@ function genreNamesFrom(movie: MovieCardMovie): string[] {
 		return (genres as { name: string }[]).map((genre) => genre.name);
 	}
 	return [];
+}
+
+function mergedYearInput(
+	movie: MovieCardMovie,
+	mediaType: MediaType,
+	summaryLoaded: boolean,
+	summary: {
+		releaseYear: number | null;
+		lastAirYear: number | null;
+		status: string | null;
+	},
+): CatalogYearInput {
+	const releaseDate = movie.releaseDate ?? movie.release_date ?? movie.first_air_date;
+	const releaseYear =
+		movie.releaseYear ?? (summaryLoaded ? summary.releaseYear : undefined);
+	const lastAirYear =
+		movie.lastAirYear != null
+			? movie.lastAirYear
+			: summaryLoaded
+				? summary.lastAirYear
+				: null;
+	const status =
+		movie.status != null && movie.status !== ""
+			? movie.status
+			: summaryLoaded
+				? summary.status
+				: null;
+	return {
+		mediaType,
+		releaseYear,
+		releaseDate,
+		lastAirDate: movie.last_air_date,
+		lastAirYear,
+		status,
+	};
 }
 
 const props = withDefaults(
@@ -79,8 +125,22 @@ const ratingLabel = computed(() =>
 
 const localizedTitle = ref<string | null>(null);
 const localizedGenres = ref<string[]>([]);
+const summaryReleaseYear = ref<number | null | undefined>(undefined);
+const summaryLastAirYear = ref<number | null | undefined>(undefined);
+const summaryStatus = ref<string | null | undefined>(undefined);
 
 const displayTitle = computed(() => localizedTitle.value ?? props.movie.title);
+
+const yearLabel = computed(() => {
+	const summaryLoaded = summaryReleaseYear.value !== undefined;
+	return formatCatalogYearLabel(
+		mergedYearInput(props.movie, resolvedMediaType.value, summaryLoaded, {
+			releaseYear: summaryReleaseYear.value ?? null,
+			lastAirYear: summaryLastAirYear.value ?? null,
+			status: summaryStatus.value ?? null,
+		}),
+	);
+});
 
 const genreLabel = computed(() => {
 	const names = localizedGenres.value.length
@@ -98,6 +158,9 @@ watch(
 		localizedTitle.value = null;
 		localizedGenres.value = [];
 		localizedPoster.value = null;
+		summaryReleaseYear.value = undefined;
+		summaryLastAirYear.value = undefined;
+		summaryStatus.value = undefined;
 		if (!/^\d+$/.test(id)) {
 			return;
 		}
@@ -110,9 +173,15 @@ watch(
 			if (summary?.title) localizedTitle.value = summary.title;
 			localizedGenres.value = summary?.genres ?? [];
 			if (summary?.poster) localizedPoster.value = summary.poster;
+			summaryReleaseYear.value = summary?.releaseYear ?? null;
+			summaryLastAirYear.value = summary?.lastAirYear ?? null;
+			summaryStatus.value = summary?.status ?? null;
 		} catch {
 			if (request !== summaryRequest) return;
 			localizedGenres.value = [];
+			summaryReleaseYear.value = null;
+			summaryLastAirYear.value = null;
+			summaryStatus.value = null;
 		}
 	},
 	{ immediate: true },
@@ -226,6 +295,11 @@ async function onShare() {
 				<p
 					class="line-clamp-1 min-w-0 text-base font-medium leading-tight text-fg-default min-[220px]:max-[410px]:line-clamp-2 min-[220px]:max-[410px]:text-lg min-[220px]:max-[410px]:font-semibold min-[220px]:max-[410px]:leading-snug">
 					{{ displayTitle }}
+				</p>
+				<p
+					v-if="yearLabel"
+					class="text-sm leading-tight tabular-nums text-fg-muted min-[220px]:max-[410px]:text-base min-[220px]:max-[410px]:leading-snug">
+					{{ yearLabel }}
 				</p>
 				<p
 					v-if="genreLabel"

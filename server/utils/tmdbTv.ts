@@ -4,6 +4,8 @@ export type TmdbTvDetails = {
 	id: number
 	name: string
 	first_air_date?: string | null
+	last_air_date?: string | null
+	status?: string | null
 	vote_average?: number | null
 	poster_path?: string | null
 	genres?: { id: number, name: string }[]

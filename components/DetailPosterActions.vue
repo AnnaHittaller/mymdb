@@ -116,7 +116,7 @@ async function onShare() {
 			<MovieCardIconTooltip v-if="!user" :text="$t('detail.signInSaveList')">
 				<UButton
 					color="custom"
-					variant="iconbutton"
+					variant="iconbuttonStateful"
 					size="icon"
 					square
 					:ui="detailActionUi"
@@ -128,7 +128,7 @@ async function onShare() {
 			<MovieCardIconTooltip v-else :text="$t('detail.saveToList')">
 				<UButton
 					color="custom"
-					variant="iconbutton"
+					variant="iconbuttonStateful"
 					size="icon"
 					square
 					:ui="listButtonUi"
@@ -142,7 +142,7 @@ async function onShare() {
 			<MovieCardIconTooltip v-if="!user" :text="$t('detail.signInWatchNext')">
 				<UButton
 					color="custom"
-					variant="iconbutton"
+					variant="iconbuttonStateful"
 					size="icon"
 					square
 					:ui="detailActionUi"
@@ -153,7 +153,7 @@ async function onShare() {
 			<MovieCardIconTooltip v-else :text="watchNextLabel">
 				<UButton
 					color="custom"
-					variant="iconbutton"
+					variant="iconbuttonStateful"
 					size="icon"
 					square
 					:ui="watchNextButtonUi"
@@ -166,7 +166,7 @@ async function onShare() {
 			<MovieCardIconTooltip v-if="!user" :text="$t('detail.signInSeen')">
 				<UButton
 					color="custom"
-					variant="iconbutton"
+					variant="iconbuttonStateful"
 					size="icon"
 					square
 					:ui="detailActionUi"
@@ -177,7 +177,7 @@ async function onShare() {
 			<MovieCardIconTooltip v-else :text="seenLabel">
 				<UButton
 					color="custom"
-					variant="iconbutton"
+					variant="iconbuttonStateful"
 					size="icon"
 					square
 					:ui="seenButtonUi"
@@ -190,7 +190,7 @@ async function onShare() {
 			<MovieCardIconTooltip :text="$t('common.share')">
 				<UButton
 					color="custom"
-					variant="iconbutton"
+					variant="iconbuttonStateful"
 					size="icon"
 					square
 					:ui="detailActionUi"

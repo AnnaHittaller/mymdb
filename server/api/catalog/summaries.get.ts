@@ -2,6 +2,7 @@ import { CATALOG_SUMMARY_CHUNK } from '~/constants/movie'
 import { localizeTmdbGenreEntries } from '~/domain/locale/tmdbGenreLabels'
 import type { MediaType } from '~/types/catalog'
 import type { CatalogUpdate } from '~/domain/user-document/createUserDocument'
+import { releaseYearFrom } from '~/server/utils/tmdbNormalize'
 
 const FETCH_CONCURRENCY = 5
 
@@ -82,6 +83,9 @@ async function summaryFor(entry: CatalogEntry, language: string): Promise<Catalo
 				rating: typeof show.vote_average === "number" ? show.vote_average : 0,
 				poster: typeof show.poster_path === "string" ? show.poster_path : "",
 				genres: localizeTmdbGenreEntries(show.genres ?? [], language).map((genre) => genre.name),
+				releaseYear: releaseYearFrom(show.first_air_date ?? ""),
+				lastAirYear: releaseYearFrom(show.last_air_date ?? ""),
+				status: show.status ?? null,
 			}
 		}
 		const movie = await fetchTmdbMovie(entry.id, language)
@@ -95,6 +99,7 @@ async function summaryFor(entry: CatalogEntry, language: string): Promise<Catalo
 			rating: typeof movie.vote_average === "number" ? movie.vote_average : 0,
 			poster: typeof movie.poster_path === "string" ? movie.poster_path : "",
 			genres: localizeTmdbGenreEntries(movie.genres ?? [], language).map((genre) => genre.name),
+			releaseYear: releaseYearFrom(movie.release_date ?? ""),
 		}
 	} catch {
 		return null

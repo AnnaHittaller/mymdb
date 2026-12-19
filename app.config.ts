@@ -21,6 +21,8 @@ export default defineAppConfig({
 				},
 				variant: {
 					iconbutton: "",
+					/** Detail poster actions: inactive stays muted on mobile (state = primary). */
+					iconbuttonStateful: "",
 				},
 				size: {
 					icon: {
@@ -36,6 +38,12 @@ export default defineAppConfig({
 					variant: "iconbutton",
 					class:
 						"rounded-full border border-border-default bg-surface-overlay/80 font-medium text-fg-subtle max-md:text-primary shadow-none ring-0 hover:border-primary hover:bg-surface-overlay hover:text-primary focus-visible:outline-3 focus-visible:outline-primary/25",
+				},
+				{
+					color: "custom",
+					variant: "iconbuttonStateful",
+					class:
+						"rounded-full border border-border-default bg-surface-overlay/80 font-medium text-fg-subtle shadow-none ring-0 hover:border-primary hover:bg-surface-overlay hover:text-primary focus-visible:outline-3 focus-visible:outline-primary/25",
 				},
 				{
 					size: "icon",

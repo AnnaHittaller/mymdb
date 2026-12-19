@@ -45,6 +45,9 @@ function toRelatedCard(
 			const name = genreNames.get(id)
 			return name ? [name] : []
 		}),
+		releaseYear: null,
+		lastAirYear: null,
+		status: null,
 	}
 }
 
@@ -61,6 +64,9 @@ function discoverRowToRelated(
 		poster: card.poster,
 		rating: card.rating,
 		genres: card.genres,
+		releaseYear: card.releaseYear,
+		lastAirYear: card.lastAirYear ?? null,
+		status: card.status ?? null,
 	}
 }
 

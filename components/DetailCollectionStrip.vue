@@ -40,6 +40,7 @@ const {
 							title: part.title,
 							poster_path: part.poster_path,
 							vote_average: part.vote_average,
+							release_date: part.release_date,
 						}"
 						media-type="movie"
 						:highlighted="String(part.id) === currentMovieId" />

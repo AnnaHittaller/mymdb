@@ -52,6 +52,10 @@ function toCardMovie(item: TrendingItem) {
 		poster: item.poster,
 		rating: item.rating,
 		genres: item.genres,
+		releaseYear: item.releaseYear,
+		releaseDate: item.releaseDate,
+		lastAirYear: item.lastAirYear,
+		status: item.status,
 	};
 }
 </script>

@@ -12,6 +12,8 @@ export type TmdbMediaRow = {
 	vote_average?: number | null
 	release_date?: string | null
 	first_air_date?: string | null
+	last_air_date?: string | null
+	status?: string | null
 	genre_ids?: number[] | null
 	popularity?: number
 }
@@ -57,6 +59,8 @@ export function toCatalogCard(
 	genreNames: Map<number, string>,
 ): CatalogCard {
 	const releaseDate = dateFromTmdb(item, mediaType);
+	const lastAirYear =
+		mediaType === "tv" ? releaseYearFrom(item.last_air_date ?? "") : null;
 	return {
 		id: item.id,
 		mediaType,
@@ -67,6 +71,8 @@ export function toCatalogCard(
 		genres: genreNamesFromIds(item.genre_ids, genreNames),
 		rating: item.vote_average ?? 0,
 		releaseYear: releaseYearFrom(releaseDate),
+		lastAirYear,
+		status: mediaType === "tv" ? (item.status ?? null) : null,
 	};
 }
 
