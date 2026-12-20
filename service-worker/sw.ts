@@ -10,9 +10,15 @@ import {
 	savePushDebugEvent,
 } from "../domain/collab/pushDebugLog";
 
-const worker = self as unknown as ServiceWorkerGlobalScope & {
-	__WB_MANIFEST: Array<string | { url: string; revision: string | null }>;
+type ServiceWorkerManifest = Array<string | { url: string; revision: string | null }>;
+
+// Nuxt typechecks this file with the DOM lib, so `self` is `Window`.
+// The PWA build still needs the literal `self.__WB_MANIFEST`.
+declare const self: ServiceWorkerGlobalScope & {
+	__WB_MANIFEST: ServiceWorkerManifest;
 };
+
+const worker = self;
 
 function pushPath(notification: Notification): string {
 	const data = notification.data as { path?: string; FCM_MSG?: { data?: { path?: string } } } | undefined;
@@ -122,7 +128,8 @@ worker.addEventListener("notificationclick", (event) => {
 skipWaiting();
 clientsClaim();
 cleanupOutdatedCaches();
-precacheAndRoute(worker.__WB_MANIFEST);
+// The PWA build replaces this exact expression with the precache list.
+precacheAndRoute(self.__WB_MANIFEST);
 
 registerRoute(
 	({ url }) => url.pathname.startsWith("/api/_nuxt_icon"),

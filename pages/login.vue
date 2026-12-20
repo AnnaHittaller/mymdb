@@ -1,5 +1,5 @@
 <template>
-    <div class="max-w-[450px] w-full mx-auto">
+    <div class="mx-auto w-full max-w-[450px] pt-16">
         <Heading>{{ $t('auth.signIn') }}</Heading>
         <UForm :schema="loginSchema" :state="state" class="space-y-6 w-full pt-8" @submit="onSubmit">
             <UFormField :label="$t('auth.email')" name="email" required size="lg" :ui="{ label: 'text-lg' }">
