@@ -21,7 +21,7 @@ When someone else changes a shared list, members who opted in get a **system not
 | Account vs device | **One preference per user** on the user doc. **FCM token per browser**, and a token belongs to **one uid**. New device: preference `true` and `Notification.permission !== "granted"` (or this browser has not registered) → minimal **“Enable on this device”**. The client reads the flag from its own user doc. It does not list server tokens. `POST` is idempotent by token hash. |
 | Toggle off | Store `false`. Server **skips all sends** for that uid; **keep tokens** until invalid, logout, “disable on this device”, or permission revoked, so re-enable does not force a new prompt when permission is still granted. |
 | Burst traffic | **One push per mutation.** `webpush.notification.tag` = `collab:{sharedListId}`. That tag **replaces** the previous notification for that list; it does not summarize. Rapid separate edits leave only the latest title and body. A mutation that appends two events is already one body, so the second line cannot erase the first. Summaries such as “Anna added 12 titles” stay v2. |
-| Icon / badge | PWA app icon in the tray; **no** poster art, **no** home-screen number badge, **no** in-app notification inbox in v1. |
+| Icon / badge | Full-color PWA icon in the tray. Android status bar uses a separate monochrome badge (`notification-badge-96.png`). **No** poster art, **no** home-screen number badge, **no** in-app notification inbox in v1. |
 
 ### What the user sees on a phone
 

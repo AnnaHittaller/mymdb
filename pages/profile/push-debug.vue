@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { NOTIFICATION_BADGE_PATH, NOTIFICATION_ICON_PATH } from "~/constants/notificationIcons";
 import {
 	clearPushDebugEvents,
 	listPushDebugEvents,
@@ -135,8 +136,8 @@ async function showTestNotification() {
 		await registration.showNotification("«Push debug»", {
 			body: "If you can read this, showNotification works on this device.",
 			tag: "collab:debug",
-			icon: "/pwa-192x192.png",
-			badge: "/pwa-192x192.png",
+			icon: NOTIFICATION_ICON_PATH,
+			badge: NOTIFICATION_BADGE_PATH,
 			data: { path: "/profile/push-debug", sharedListId: "debug" },
 		});
 		testShown.value = true;

@@ -7,6 +7,7 @@ import { appLocaleToTmdbLanguage, normalizeAppLocale, type AppLocale } from "../
 import type { MediaType } from "../../types/catalog";
 import { getFirebaseAdminApp } from "./firebaseAdminApp";
 import { useAdminFirestore } from "./adminFirestore";
+import { NOTIFICATION_BADGE_PATH, NOTIFICATION_ICON_PATH } from "../../constants/notificationIcons";
 import { collabPushTranslate } from "./collabPushI18n";
 import { deleteFcmTokenHash, listFcmTokens } from "./fcmTokens";
 import { publicAppOrigin } from "./publicAppOrigin";
@@ -134,8 +135,8 @@ export async function notifyCollabPush(event: H3Event, intent: CollabPushIntent 
 					notification: {
 						title,
 						body: sample.body,
-						icon: `${origin}/pwa-192x192.png`,
-						badge: `${origin}/pwa-192x192.png`,
+						icon: `${origin}${NOTIFICATION_ICON_PATH}`,
+						badge: `${origin}${NOTIFICATION_BADGE_PATH}`,
 						tag: `collab:${intent.sharedListId}`,
 					},
 					headers: { Urgency: "high", TTL: "86400" },

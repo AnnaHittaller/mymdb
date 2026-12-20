@@ -1,6 +1,7 @@
 import { getToken, isSupported, onMessage, type MessagePayload, type Messaging } from "firebase/messaging";
 import { useCurrentUser, useFirebaseApp } from "vuefire";
 import { offlineWriteToastCopy } from "~/composables/useOfflineReady";
+import { NOTIFICATION_BADGE_PATH, NOTIFICATION_ICON_PATH } from "~/constants/notificationIcons";
 import { isFirebaseHostingHost } from "~/utils/publicAppOrigin";
 
 const DEVICE_KEY = "mymdb_collab_push_device";
@@ -269,7 +270,8 @@ export function useCollabPush() {
 			await registration.showNotification(title, {
 				body: typeof body === "string" ? body : undefined,
 				tag: typeof listId === "string" ? `collab:${listId}` : "collab",
-				icon: "/pwa-192x192.png",
+				icon: NOTIFICATION_ICON_PATH,
+				badge: NOTIFICATION_BADGE_PATH,
 				data: payload.data,
 			});
 		} catch (error) {

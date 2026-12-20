@@ -3,6 +3,7 @@ import { ExpirationPlugin } from "@vite-pwa/workbox-swkit/expiration";
 import { cleanupOutdatedCaches, precacheAndRoute } from "@vite-pwa/workbox-swkit/precaching";
 import { registerRoute } from "@vite-pwa/workbox-swkit/routing";
 import { CacheFirst, NetworkOnly } from "@vite-pwa/workbox-swkit/strategies";
+import { NOTIFICATION_BADGE_PATH, NOTIFICATION_ICON_PATH } from "../constants/notificationIcons";
 import { collabPushNotice, type CollabPushNotice } from "../domain/collab/collabPushPayload";
 import {
 	PUSH_DEBUG_WORKER_MARK,
@@ -48,8 +49,8 @@ function readPushPayload(event: PushEvent): { hadData: boolean; rawText: string;
 function noticeOptions(notice: CollabPushNotice): NotificationOptions {
 	const options: NotificationOptions = {
 		tag: notice.listId ? `collab:${notice.listId}` : "collab",
-		icon: `${worker.location.origin}/pwa-192x192.png`,
-		badge: `${worker.location.origin}/pwa-192x192.png`,
+		icon: `${worker.location.origin}${NOTIFICATION_ICON_PATH}`,
+		badge: `${worker.location.origin}${NOTIFICATION_BADGE_PATH}`,
 		data: { path: notice.path, sharedListId: notice.listId },
 	};
 	if (notice.body) options.body = notice.body;
