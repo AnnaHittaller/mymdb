@@ -19,7 +19,7 @@ const ROOT_STATIC_FILES =
 	/^\/(robots\.txt|404\.txt|sw\.js|favicon\.ico|manifest\.webmanifest|workbox-[\w-]+\.js)$/i;
 
 const ROOT_IMAGES =
-	/^\/(pwa-192x192|pwa-512x512|apple-touch-icon|maskable-icon-512x512|notification-badge-96|og-mymdb|tmdb-logo)\.(png|svg|ico|webp)$/i;
+	/^\/(pwa-192x192|pwa-512x512|apple-touch-icon|maskable-icon-512x512|notification-badge|og-mymdb|tmdb-logo)\.(png|svg|ico|webp)$/i;
 
 const CATALOG_APIS = new Set([
 	"/api/catalog/trending",

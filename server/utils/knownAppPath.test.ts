@@ -18,7 +18,7 @@ describe("isKnownAppPath", () => {
 			"/_nuxt/entry.js",
 			"/_i18n/a3f8ac63/en/messages.json",
 			"/robots.txt",
-			"/notification-badge-96.png",
+			"/notification-badge.png",
 			"/pwa-192x192.png",
 		]) {
 			expect(isKnownAppPath(path), path).toBe(true);
