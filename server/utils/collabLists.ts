@@ -34,7 +34,7 @@ import { SHARED_LISTS_COLLECTION, type CollaborativeListView, type SharedListDoc
 import type { MediaType } from "../../types/catalog";
 import { catalogKey } from "../../utils/catalogKey";
 import { isCollaborativeListId, syncListOrder } from "../../domain/user-document/listHelpers";
-import { collabPushIntent } from "../../domain/collab/pushIntent";
+import { collabPushIntent, collabPushSkipReason } from "../../domain/collab/pushIntent";
 import { useAdminFirestore } from "./adminFirestore";
 import { notifyCollabPush } from "./collabPush";
 import { rethrowCollabError } from "./collabHttp";
@@ -152,12 +152,31 @@ async function editSharedList<T>(
 			actorUid: result.actorUid,
 		};
 	});
-	await notifyCollabPush(event, collabPushIntent({
+	const intentInput = {
 		sharedListId,
 		actorUid: outcome.actorUid,
 		before: outcome.before,
 		write: outcome.write,
-	}));
+	};
+	const intent = collabPushIntent(intentInput);
+	const writeKind = outcome.write === "delete" || outcome.write === "unchanged"
+		? outcome.write
+		: "update";
+	console.info("collab write", {
+		sharedListId,
+		write: writeKind,
+		eventType: intent?.eventType ?? null,
+		recipients: intent?.recipients.length ?? 0,
+		skip: intent ? null : collabPushSkipReason(intentInput),
+		members: outcome.write === "delete" || outcome.write === "unchanged"
+			? outcome.before.memberUids.length
+			: outcome.write.memberUids.length,
+		activityBefore: outcome.before.activity.length,
+		activityAfter: outcome.write === "delete" || outcome.write === "unchanged"
+			? outcome.before.activity.length
+			: outcome.write.activity.length,
+	});
+	await notifyCollabPush(event, intent);
 	return outcome.value;
 }
 
@@ -170,7 +189,7 @@ export async function createCollaborativeList(
 		const db = useAdminFirestore(event);
 		const sharedListId = crypto.randomUUID();
 		const now = new Date();
-		return db.runTransaction(async (transaction) => {
+		const created = await db.runTransaction(async (transaction) => {
 			const userRef = db.collection("users").doc(uid);
 			const snap = await transaction.get(userRef);
 			const actor = requireLoadedUser(loadUser(uid, snap.exists, snap.data()));
@@ -189,8 +208,19 @@ export async function createCollaborativeList(
 				lists: converted.lists,
 				movies: converted.movies,
 			}), { merge: true });
-			return toCollaborativeListView(sharedListId, converted.sharedList);
+			return converted.sharedList;
 		});
+		console.info("collab write", {
+			sharedListId,
+			write: "create",
+			eventType: null,
+			recipients: 0,
+			skip: "no_recipients",
+			members: created.memberUids.length,
+			activityBefore: 0,
+			activityAfter: created.activity.length,
+		});
+		return toCollaborativeListView(sharedListId, created);
 	});
 }
 
