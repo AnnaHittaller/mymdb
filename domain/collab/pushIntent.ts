@@ -88,29 +88,6 @@ export function collabPushBody(
 	});
 }
 
-export type CollabPushSkipReason = "unchanged" | "no_new_activity" | "no_recipients";
-
-/** Why a write produces no push. Null when `collabPushIntent` would send. */
-export function collabPushSkipReason(input: {
-	actorUid: string;
-	before: SharedListDocument;
-	write: CollabPushWrite;
-}): CollabPushSkipReason | null {
-	if (input.write === "unchanged") return "unchanged";
-	if (input.write === "delete") {
-		return input.before.memberUids.some((uid) => uid !== input.actorUid) ? null : "no_recipients";
-	}
-	const appended = activityEventsAppended(input.before.activity, input.write.activity)
-		.filter((event) => event.type !== "invite_rotated");
-	if (appended.length === 0) return "no_new_activity";
-	const event = appended[appended.length - 1];
-	const recipients = new Set(input.write.memberUids.filter((uid) => uid !== input.actorUid));
-	if (event?.type === "member_removed" && event.targetUid !== input.actorUid) {
-		recipients.add(event.targetUid);
-	}
-	return recipients.size === 0 ? "no_recipients" : null;
-}
-
 export function collabPushIntent(input: {
 	sharedListId: string;
 	actorUid: string;

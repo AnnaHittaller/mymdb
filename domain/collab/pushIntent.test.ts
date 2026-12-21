@@ -7,7 +7,7 @@ import {
 	kickSharedMember,
 	transferSharedOwnership,
 } from "./mutateSharedList";
-import { collabPushBody, collabPushIntent, collabPushPath, collabPushSkipReason, collabPushTitle } from "./pushIntent";
+import { collabPushBody, collabPushIntent, collabPushPath, collabPushTitle } from "./pushIntent";
 
 const NOW = new Date("2026-03-01T12:00:00.000Z");
 const AT = NOW.toISOString();
@@ -61,16 +61,6 @@ describe("collabPushIntent", () => {
 			write: first,
 			now: NOW,
 		})).toBeNull();
-		expect(collabPushSkipReason({
-			actorUid: "owner",
-			before,
-			write: "unchanged",
-		})).toBe("unchanged");
-		expect(collabPushSkipReason({
-			actorUid: "owner",
-			before,
-			write: rotated,
-		})).toBe("no_new_activity");
 	});
 
 	it("reports no recipients when the actor is the only member", () => {
@@ -94,11 +84,6 @@ describe("collabPushIntent", () => {
 			write: after,
 			now: NOW,
 		})).toBeNull();
-		expect(collabPushSkipReason({
-			actorUid: "owner",
-			before,
-			write: after,
-		})).toBe("no_recipients");
 	});
 
 	it("excludes the actor on an item add", () => {
@@ -119,11 +104,6 @@ describe("collabPushIntent", () => {
 		});
 		expect(intent?.recipients).toEqual(["owner"]);
 		expect(intent?.eventType).toBe("item_added");
-		expect(collabPushSkipReason({
-			actorUid: "editor",
-			before,
-			write: after,
-		})).toBeNull();
 		expect(collabPushTitle(intent!.listName)).toBe("«Horror»");
 		expect(collabPushPath(intent!, "owner")).toBe("/lists/c/list-1");
 		expect(collabPushBody(intent!, "owner", t)).toContain("Fight Club");

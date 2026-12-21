@@ -10,7 +10,6 @@ const STACK_BY_ROUTE_NAME: Record<string, StackBackConfig> = {
 	"trending-shows": { fallback: "/" },
 	"coming-soon": { fallback: "/" },
 	"lists-slug": { fallback: "/lists" },
-	"profile-push-debug": { fallback: "/profile" },
 };
 
 export function stackBackConfigForName(name: string | symbol | null | undefined): StackBackConfig | null {

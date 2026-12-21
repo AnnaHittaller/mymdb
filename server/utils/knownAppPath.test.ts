@@ -13,7 +13,6 @@ describe("isKnownAppPath", () => {
 			"/lists/join/token",
 			"/s/share-id",
 			"/profile/settings",
-			"/profile/push-debug",
 			"/api/catalog/trending",
 			"/_nuxt/entry.js",
 			"/_i18n/a3f8ac63/en/messages.json",

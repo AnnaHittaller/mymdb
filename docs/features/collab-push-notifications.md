@@ -1,6 +1,6 @@
 # Collaborative list push notifications (plan)
 
-**Status:** Planned (not implemented).  
+**Status:** Implemented.  
 **Scope:** Web Push for **collaborative lists only** — no email, no other notification surfaces in v1.
 
 Parent feature: [`collaborative-lists.md`](./collaborative-lists.md).
@@ -26,7 +26,7 @@ When someone else changes a shared list, members who opted in get a **system not
 ### What the user sees on a phone
 
 - **Notification shade / lock screen:** Standard OS notification (icon, title, body). Tap opens the app at the route below.
-- **App in foreground:** Debounced **in-app toast** per list (2–5s). `onMessage` does not call `showNotification`.
+- **App in foreground:** Debounced **in-app toast** per list. The service worker still shows the system notification.
 - **Home-screen icon badge (e.g. red “3”):** **Not** in v1. That needs the Badging API plus an unread model; out of scope unless added later.
 
 ### Tap routing
@@ -72,9 +72,9 @@ Collab already mutates via Admin SDK in `server/utils/collabLists.ts`. Post-comm
   - `webpush.notification.icon` = absolute URL of the PWA icon
 - **Data payload (routing only):** `sharedListId`, `eventType`, `at` (ISO), and the path to open. All values are strings. Do not rely on the SW to rebuild user-visible text from raw event JSON.
 - Group tokens by **locale** and **copy variant** (kicked user vs everyone else). `sendEachForMulticast` is one title and body, so it is only valid inside one such group. Per-user send is fine at this size.
-- **Service worker:** One bundled worker via **`strategies: 'buildSW'`** (`service-worker/sw.ts`). This `@vite-pwa/nuxt` rejects `injectManifest` for a TypeScript source. The worker owns the push subscription and runs Firebase messaging. FCM payloads are encrypted; a Workbox worker without that code receives the push and does not show the title and body. Do not add a second root `firebase-messaging-sw.js`.
-- Background: the Firebase SDK displays a `notification` payload. Do not also call `showNotification` for that same message. `onBackgroundMessage` runs for data-only messages; v1 sends a notification payload, so the click handler is the worker code that must be there.
-- Foreground: `onMessage` shows the debounced toast.
+- **Service worker:** One bundled worker via **`strategies: 'buildSW'`** (`service-worker/sw.ts`). This `@vite-pwa/nuxt` rejects `injectManifest` for a TypeScript source. The worker owns the push subscription and calls `showNotification` itself. Do not import Firebase in the worker, and do not add a second root `firebase-messaging-sw.js`.
+- The worker always shows the notification, including when a window is open, and forwards the copy to open pages for the toast.
+- Foreground: `onMessage` also shows the debounced toast.
 
 ### Recipient resolution (pseudocode)
 
@@ -169,7 +169,7 @@ Official references:
 ## MVP implementation checklist
 
 1. Firebase Console: Web Push certificates (VAPID public key). Public key in client runtime config. Admin messaging uses the existing service account.
-2. `@vite-pwa/nuxt` `buildSW` worker: Firebase messaging, `notificationclick` navigation, existing Workbox caching. Pass that registration into `getToken`.
+2. `@vite-pwa/nuxt` `buildSW` worker: push display, `notificationclick` navigation, existing Workbox caching. Pass that registration into `getToken`.
 3. Client composable: permission, token lifecycle, foreground toasts, join/convert nudge only when the flag is absent, device nudge when the flag is `true` and this browser is not granted, Profile toggle writing `true` / `false`.
 4. `POST` / `DELETE` token routes + preference patch. Token hash doc id, steal-from-other-uid on register. No new client Firestore rules.
 5. Round-trip `collabPushEnabled` in `toUserDocument`, `serializeUserDocument` (omit when absent), and `METADATA_KEYS`.
@@ -189,7 +189,7 @@ Official references:
 - [ ] A later library or collab save does not clear an explicit `true` / `false` or turn absent into `false`.
 - [ ] Second device: account on, device nudge, separate token.
 - [ ] Second account on the same browser: the previous uid loses that token even when logout `DELETE` did not run.
-- [ ] Foreground: toasts debounced; no system notification beside the toast.
+- [ ] Foreground: toasts debounced; the system notification still appears.
 - [ ] Background: tray notification. Tap while a window is already open navigates that window. Cold tap opens the route.
 - [ ] Rapid adds: the same-list tag **replaces** the previous notification (latest body only), on Android.
 - [ ] Invalid token removed after a failed send.

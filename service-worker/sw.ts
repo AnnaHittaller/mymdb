@@ -5,11 +5,6 @@ import { registerRoute } from "@vite-pwa/workbox-swkit/routing";
 import { CacheFirst, NetworkOnly } from "@vite-pwa/workbox-swkit/strategies";
 import { NOTIFICATION_BADGE_PATH, NOTIFICATION_ICON_PATH } from "../constants/notificationIcons";
 import { collabPushNotice, type CollabPushNotice } from "../domain/collab/collabPushPayload";
-import {
-	PUSH_DEBUG_WORKER_MARK,
-	parsePushPayloadText,
-	savePushDebugEvent,
-} from "../domain/collab/pushDebugLog";
 
 type ServiceWorkerManifest = Array<string | { url: string; revision: string | null }>;
 
@@ -22,27 +17,18 @@ declare const self: ServiceWorkerGlobalScope & {
 const worker = self;
 
 function pushPath(notification: Notification): string {
-	const data = notification.data as { path?: string; FCM_MSG?: { data?: { path?: string } } } | undefined;
-	const path = data?.path ?? data?.FCM_MSG?.data?.path;
+	const data = notification.data as { path?: string } | undefined;
+	const path = data?.path;
 	if (typeof path === "string" && path.startsWith("/") && !path.startsWith("//")) return path;
 	return "";
 }
 
-function readPushPayload(event: PushEvent): { hadData: boolean; rawText: string; json: unknown; parseError: string } {
-	if (!event.data) {
-		return { hadData: false, rawText: "", json: undefined, parseError: "" };
-	}
+function readPushJson(event: PushEvent): unknown {
+	if (!event.data) return undefined;
 	try {
-		const rawText = event.data.text();
-		const parsed = parsePushPayloadText(rawText);
-		return { hadData: true, rawText, json: parsed.json, parseError: parsed.parseError };
-	} catch (error) {
-		return {
-			hadData: true,
-			rawText: "",
-			json: undefined,
-			parseError: error instanceof Error ? error.message : "push data read failed",
-		};
+		return event.data.json();
+	} catch {
+		return undefined;
 	}
 }
 
@@ -68,44 +54,12 @@ async function notifyOpenClients(notice: CollabPushNotice): Promise<void> {
 	})));
 }
 
-// Chrome shows "This site has been updated in the background" when a push
-// settles without showNotification. FCM webpush.fcmOptions.link without a
-// display payload is that path — send data + webpush.notification only, and
-// keep this waitUntil on showNotification alone.
-worker.addEventListener("message", (event) => {
-	if (event.data !== "mymdb-push-debug-ping") return;
-	event.source?.postMessage({
-		messageType: "mymdb-push-debug-pong",
-		mark: PUSH_DEBUG_WORKER_MARK,
-		script: worker.location.href,
-	});
-});
-
+// Chrome shows a generic background-update notice unless this handler calls showNotification.
 worker.addEventListener("push", (event) => {
-	const payload = readPushPayload(event);
-	const notice = collabPushNotice(payload.json);
+	const notice = collabPushNotice(readPushJson(event));
 	event.waitUntil((async () => {
-		let showOk = false;
-		let showError = "";
-		try {
-			await worker.registration.showNotification(notice.title, noticeOptions(notice));
-			showOk = true;
-			await notifyOpenClients(notice).catch(() => undefined);
-		} catch (error) {
-			showError = error instanceof Error ? error.message : "showNotification failed";
-			throw error;
-		} finally {
-			await savePushDebugEvent({
-				at: new Date().toISOString(),
-				hadData: payload.hadData,
-				rawText: payload.rawText.slice(0, 8_000),
-				parseError: payload.parseError,
-				noticeTitle: notice.title,
-				noticeBody: notice.body,
-				showOk,
-				showError,
-			}).catch(() => undefined);
-		}
+		await worker.registration.showNotification(notice.title, noticeOptions(notice));
+		await notifyOpenClients(notice).catch(() => undefined);
 	})());
 });
 

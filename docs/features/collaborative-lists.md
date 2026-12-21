@@ -96,7 +96,7 @@ Branches on `list.kind === "shared"`:
 - **Narrow screens (`max-width: 499px`):** action buttons use a **two-column grid** and full-width buttons.
 - **Rows:** remove title via collab API; seen toggle uses personal `seenKeys`; bookmark picker uses `ListPickerOverlay` + `ListPickerSharedSync` for other shared lists.
 - **Activity:** `CollabActivityPanel` — last 10 events, collapsible.
-- **Push (planned):** Web Push when other members edit the list; see [`collab-push-notifications.md`](./collab-push-notifications.md).
+- **Push:** Web Push when other members edit the list; see [`collab-push-notifications.md`](./collab-push-notifications.md).
 
 ### List cards (`components/MovieCollectionCard.vue`)
 

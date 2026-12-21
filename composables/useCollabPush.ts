@@ -1,8 +1,12 @@
-import { getToken, isSupported, onMessage, type MessagePayload, type Messaging } from "firebase/messaging";
+import { getToken, isSupported, onMessage, type Messaging } from "firebase/messaging";
 import { useCurrentUser, useFirebaseApp } from "vuefire";
 import { offlineWriteToastCopy } from "~/composables/useOfflineReady";
-import { NOTIFICATION_BADGE_PATH, NOTIFICATION_ICON_PATH } from "~/constants/notificationIcons";
 import { isFirebaseHostingHost } from "~/utils/publicAppOrigin";
+
+type PushToastSource = {
+	notification?: { title?: string; body?: string };
+	data?: { title?: string; body?: string; sharedListId?: string };
+};
 
 const DEVICE_KEY = "mymdb_collab_push_device";
 const PROMPT_KEY = "mymdb_collab_push_prompt";
@@ -16,11 +20,6 @@ const toastTimers = new Map<string, ReturnType<typeof setTimeout>>();
 export function markCollabPushPrompt() {
 	if (!import.meta.client) return;
 	sessionStorage.setItem(PROMPT_KEY, "1");
-}
-
-function safePath(value: unknown): string | null {
-	if (typeof value !== "string" || !value.startsWith("/") || value.startsWith("//")) return null;
-	return value;
 }
 
 function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
@@ -239,13 +238,13 @@ export function useCollabPush() {
 		});
 	}
 
-	function pushCopy(payload: MessagePayload): { title: string; body?: string } {
+	function pushCopy(payload: PushToastSource): { title: string; body?: string } {
 		const title = payload.notification?.title || payload.data?.title || t("profile.notifications");
 		const body = payload.notification?.body || payload.data?.body;
 		return { title, body: typeof body === "string" ? body : undefined };
 	}
 
-	function showForegroundToast(payload: MessagePayload) {
+	function showForegroundToast(payload: PushToastSource) {
 		const listId = payload.data?.sharedListId || "collab";
 		const { title, body: description } = pushCopy(payload);
 		const pending = toastTimers.get(listId);
@@ -260,25 +259,6 @@ export function useCollabPush() {
 		}, 3_000));
 	}
 
-	async function showForegroundSystemNotification(payload: MessagePayload) {
-		if (typeof Notification === "undefined" || Notification.permission !== "granted") return;
-		if (document.visibilityState !== "visible") return;
-		const { title, body } = pushCopy(payload);
-		const listId = payload.data?.sharedListId;
-		try {
-			const registration = await navigator.serviceWorker.ready;
-			await registration.showNotification(title, {
-				body: typeof body === "string" ? body : undefined,
-				tag: typeof listId === "string" ? `collab:${listId}` : "collab",
-				icon: NOTIFICATION_ICON_PATH,
-				badge: NOTIFICATION_BADGE_PATH,
-				data: payload.data,
-			});
-		} catch (error) {
-			console.error("collab push foreground notification failed", error);
-		}
-	}
-
 	async function ensureMessagingListener(): Promise<boolean> {
 		const client = await messaging();
 		messagingReady.value = Boolean(client);
@@ -286,7 +266,6 @@ export function useCollabPush() {
 		messageListenerAttached = true;
 		onMessage(client, (payload) => {
 			showForegroundToast(payload);
-			void showForegroundSystemNotification(payload);
 		});
 		return true;
 	}
@@ -303,19 +282,13 @@ export function useCollabPush() {
 				title?: string;
 				body?: string;
 				sharedListId?: string;
-				data?: { path?: string };
 				path?: string;
 			} | null;
-			if (data?.messageType === "collab-push") {
-				showForegroundToast({
-					notification: { title: data.title, body: data.body },
-					data: { sharedListId: data.sharedListId, path: data.path },
-				} as MessagePayload);
-				return;
-			}
-			if (data?.messageType !== "notification-clicked") return;
-			const path = safePath(data.data?.path ?? data.path);
-			if (path) void navigateTo(path);
+			if (data?.messageType !== "collab-push") return;
+			showForegroundToast({
+				notification: { title: data.title, body: data.body },
+				data: { sharedListId: data.sharedListId },
+			});
 		});
 	}
 

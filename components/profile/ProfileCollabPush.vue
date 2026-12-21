@@ -49,8 +49,5 @@ async function onToggle(next: boolean) {
 		<NuxtLink to="/legal#privacy" class="text-sm text-primary hover:underline">
 			{{ $t("profile.notificationsLegal") }}
 		</NuxtLink>
-		<NuxtLink to="/profile/push-debug" class="block text-sm text-fg-muted hover:underline">
-			Push debug
-		</NuxtLink>
 	</div>
 </template>
