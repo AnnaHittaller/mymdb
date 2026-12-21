@@ -72,6 +72,7 @@ import { googleAuthProvider } from '~/composables/googleAuthProvider';
 import { signInWithGoogleAndLink, googleLinkHint } from '~/composables/googleSignIn';
 import { useGoogleLinkPasswordPrompt } from '~/composables/useGoogleLinkPasswordPrompt';
 import { useSignInLocalePrompt } from '~/composables/useSignInLocalePrompt';
+import { clearSkipGoogleGuide, readSkipGoogleGuide } from '~/composables/skipGoogleSignInGuide';
 
 definePageMeta({
     middleware: "already-logged-in"
@@ -142,6 +143,7 @@ async function onSubmit(event: FormSubmitEvent<LoginSchema>) {
 
     try {
         const { user } = await signInWithEmailAndPassword(auth!, event.data.email, event.data.password)
+        clearSkipGoogleGuide()
         await finishSignIn(user, event.data.email)
     } catch (error: any) {
         console.error("Frontend error:", error.code, error.message);
@@ -161,7 +163,15 @@ function onGoogleButtonClick() {
     if (formEmail && state.password) {
         return runGoogleSignIn()
     }
-    googleGuideVariant.value = formEmail ? "missing-password" : "missing-both"
+    if (formEmail) {
+        googleGuideVariant.value = "missing-password"
+        googleGuideOpen.value = true
+        return
+    }
+    if (readSkipGoogleGuide()) {
+        return runGoogleSignIn()
+    }
+    googleGuideVariant.value = "missing-both"
     googleGuideOpen.value = true
 }
 

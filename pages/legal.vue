@@ -122,10 +122,15 @@ const sections = computed(() => [
 							<td class="py-3 pr-4">{{ $t('legal.cookieTimestampWhy') }}</td>
 							<td class="py-3">{{ $t('legal.cookieConsentDuration') }}</td>
 						</tr>
-						<tr class="align-top">
+						<tr class="border-b border-border-default align-top">
 							<td class="py-3 pr-4"><code>cookie_consent_version</code></td>
 							<td class="py-3 pr-4">{{ $t('legal.cookieVersionWhy') }}</td>
 							<td class="py-3">{{ $t('legal.cookieConsentDuration') }}</td>
+						</tr>
+						<tr class="align-top">
+							<td class="py-3 pr-4"><code>mymdb_skip_google_sign_in_guide</code></td>
+							<td class="py-3 pr-4">{{ $t('legal.cookieSkipGoogleGuideWhy') }}</td>
+							<td class="py-3">{{ $t('legal.cookieSkipGoogleGuideDuration') }}</td>
 						</tr>
 					</tbody>
 				</table>
