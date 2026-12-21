@@ -5,7 +5,7 @@
   publish = "dist"
 
 [build.environment]
-  # @clack/* and other toolchain expect Node >= 20.12 (styleText, etc.). Matches CI.
+  # Toolchain and @netlify/blobs v11 expect Node >= 22.12. Matches package.json engines and CI.
   NODE_VERSION = "22"
   # Nitro inlines runtimeConfig into the serverless bundle. FIREBASE_VAPID_KEY
   # is the public Web Push key (client runtimeConfig). Omit so secrets scanning
