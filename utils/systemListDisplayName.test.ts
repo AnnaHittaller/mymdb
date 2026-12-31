@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { MY_MOVIES_LIST_ID, WATCH_NEXT_LIST_ID } from "../domain/user-document/listConstants"
 import type { UserList } from "../types/list"
-import { systemListDisplayName } from "./systemListDisplayName"
+import { systemListDisplayName, systemListIsDefaultSeedName } from "./systemListDisplayName"
 
 function list(partial: { id: string; name: string; renamable?: boolean }): UserList {
 	return {
@@ -32,5 +32,15 @@ describe("systemListDisplayName", () => {
 		expect(
 			systemListDisplayName(list({ id: WATCH_NEXT_LIST_ID, name: "My queue", renamable: false }), t),
 		).toBe("My queue")
+	})
+})
+
+describe("systemListIsDefaultSeedName", () => {
+	it("is true for my movies seed", () => {
+		expect(systemListIsDefaultSeedName(list({ id: MY_MOVIES_LIST_ID, name: "My movies" }))).toBe(true)
+	})
+
+	it("is false after my movies was renamed", () => {
+		expect(systemListIsDefaultSeedName(list({ id: MY_MOVIES_LIST_ID, name: "Filmjeim" }))).toBe(false)
 	})
 })

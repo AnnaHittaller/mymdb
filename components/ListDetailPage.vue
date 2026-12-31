@@ -9,7 +9,7 @@ import type { UserList } from "~/types/list";
 import type { UserMovie } from "~/types/movie";
 import { mergeGenreNames } from "~/utils/filterLibraryMovies";
 import { defaultMediaType } from "~/utils/catalogKey";
-import { systemListDisplayName } from "~/utils/systemListDisplayName";
+import { systemListDisplayName, systemListIsDefaultSeedName } from "~/utils/systemListDisplayName";
 
 const props = defineProps<{
 	list: UserList;
@@ -211,17 +211,14 @@ const filterChips = computed<FilterChip[]>(() => {
 	return chips;
 });
 
-watch(
-	() => (collaborative.value ? displayTitle.value : props.list.name),
-	(name) => {
-		draftName.value = name;
-	},
-	{ immediate: true },
-);
+watch(displayTitle, (name) => {
+	if (editing.value) return;
+	draftName.value = name;
+}, { immediate: true });
 
 function startEdit() {
 	editing.value = true;
-	draftName.value = props.list.name;
+	draftName.value = displayTitle.value;
 }
 
 function doneEdit() {
@@ -250,7 +247,9 @@ async function commitRename() {
 		doneEdit();
 		return;
 	}
-	if (trimmed !== props.list.name) {
+	const unchangedLocalizedDefault =
+		systemListIsDefaultSeedName(props.list) && trimmed === systemListDisplayName(props.list, t);
+	if (!unchangedLocalizedDefault && trimmed !== props.list.name) {
 		await renameList(props.list.id, trimmed);
 	}
 	doneEdit();

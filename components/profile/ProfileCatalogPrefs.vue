@@ -6,6 +6,7 @@ import {
 	normalizeCatalogPrefs,
 } from "~/domain/user-document/catalogPrefs"
 import { PROFILE_WATCH_PROVIDER_LIMIT, WATCH_PROVIDERS_CLIENT_REV } from "~/constants/watchProviders"
+import { countryDisplayName, sortLocaleForCountryLabels } from "~/utils/countryDisplayName"
 import type { TmdbWatchProvider } from "~/server/utils/tmdbWatchProviders"
 import { useCurrentUser } from "vuefire"
 
@@ -50,12 +51,13 @@ const { data: tvGenreList } = useFetch<GenreList>("/api/tv/genres", {
 })
 
 const countryItems = computed((): CountryItem[] => {
+	const sortLocale = sortLocaleForCountryLabels(locale.value)
 	const fromApi = (countries.value ?? [])
 		.map((country) => ({
-			label: country.english_name,
+			label: countryDisplayName(country.iso_3166_1, locale.value, country.english_name),
 			value: country.iso_3166_1,
 		}))
-		.sort((left, right) => left.label.localeCompare(right.label, "en", { sensitivity: "base" }))
+		.sort((left, right) => left.label.localeCompare(right.label, sortLocale, { sensitivity: "base" }))
 	return [{ label: t("common.noCountry"), value: null }, ...fromApi]
 })
 

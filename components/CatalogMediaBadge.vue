@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import type { MediaType } from "~/types/catalog";
-import { catalogMediaIcon, catalogMediaLabel } from "~/utils/catalogMediaDisplay";
+import { catalogMediaIcon } from "~/utils/catalogMediaDisplay";
 import { defaultMediaType } from "~/utils/catalogKey";
+
+const { t } = useI18n();
 
 const props = defineProps<{
 	mediaType: MediaType;
@@ -15,7 +17,9 @@ const props = defineProps<{
 
 const resolved = computed(() => defaultMediaType(props.mediaType));
 const icon = computed(() => catalogMediaIcon(resolved.value));
-const label = computed(() => catalogMediaLabel(resolved.value));
+const label = computed(() =>
+	resolved.value === "tv" ? t("common.show") : t("common.movie"),
+);
 </script>
 
 <template>

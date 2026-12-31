@@ -26,6 +26,8 @@
     "loading": "Loading…",
     "movies": "Movies",
     "shows": "Shows",
+    "movie": "Movie",
+    "show": "Show",
     "search": "Search",
     "share": "Share",
     "clearAll": "Clear all",
