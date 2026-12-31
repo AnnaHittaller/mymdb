@@ -29,7 +29,7 @@ export default defineCachedEventHandler(async (event) => {
 	}
 }, {
 	maxAge: CACHE_DURATION / 1000,
-	name: "tmdb-watch-providers-v3",
+	name: "tmdb-watch-providers-v4",
 	getKey: (event) => {
 		const region = parseRegion(getQuery(event).watch_region) ?? "invalid"
 		return region

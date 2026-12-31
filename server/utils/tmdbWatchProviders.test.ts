@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest"
+import { PROFILE_WATCH_PROVIDER_LIMIT } from "../../constants/watchProviders"
 import { profileWatchProviders, watchProviderPriority } from "./tmdbWatchProviders"
 
 describe("profileWatchProviders", () => {
@@ -21,7 +22,9 @@ describe("profileWatchProviders", () => {
 			logo_path: null,
 			display_priorities: { US: index },
 		}))
-		expect(profileWatchProviders(rows, [], "US", 24)).toHaveLength(24)
+		expect(profileWatchProviders(rows, [], "US", PROFILE_WATCH_PROVIDER_LIMIT)).toHaveLength(
+			PROFILE_WATCH_PROVIDER_LIMIT,
+		)
 	})
 })
 
