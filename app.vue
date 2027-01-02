@@ -12,8 +12,13 @@ useLocaleHead({ addDirAttribute: true, addSeoAttributes: true })
 
 useHead({
     title: () => t('meta.title'),
+    htmlAttrs: {
+        // Built-in en/de/hu — opt out of browser machine translation (fights Vue i18n DOM updates).
+        translate: 'no',
+    },
     meta: [
         { name: 'description', content: () => t('meta.description') },
+        { name: 'google', content: 'notranslate' },
     ],
     link: pwaInfo?.webManifest
         ? [{
